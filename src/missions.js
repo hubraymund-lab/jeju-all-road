@@ -44,10 +44,10 @@ export const MISSIONS = [
       return [{ x: -3, z: -7.3, r: 2.5, at: [-3.4, 1.35, -7.7], label: '감귤 상자 싣기', run: (c) => { step = 1; box.visible = false; c.wear('carry', true); c.toast('“저 앞 할머니께 부탁해요!” 상자를 무릎에 실었어요.'); return true; }, update(dt, t, p) { step ? from.userData.idle(t) : from.userData.wave(t); from.userData.look(p, dt); } },
         { x: -3, z: -21.3, r: 2.6, at: [-3.7, 2, -21], label: '감귤 상자 건네기', ready: () => step === 1, run: (c) => { step = 2; got.visible = true; c.wear('carry', false); c.toast('“아이고, 고마워라! 하나 먹고 가요.”'); return true; }, update(dt, t, p) { step === 2 ? gran.userData.wave(t) : gran.userData.idle(t); gran.userData.look(p, dt); } }];
     } },
-  { title: '핸드컨트롤 연습', goal: '손으로 움직이는 가속·제동 손잡이를 알맞은 자리에 세 번 맞춰요.', where: '오른쪽 연습대', need: 1, done: '손끝으로 달릴 준비가 끝났어요.',
+  { title: '핸드컨트롤 연습', goal: '손잡이를 당겨 출발하고, 밀어서 멈춰 봐요.', where: '오른쪽 연습대', need: 1, done: '손끝으로 달릴 준비가 끝났어요.',
     build(add) {
       const g = K.group(K.box(0.7, 0.72, 0.4, paint(0x2f3a3e, 0.6), 0, 0.36, 0), K.at(K.mesh(new THREE.TorusGeometry(0.19, 0.02, 10, 32), paint(0x1b1f21, 0.6)), 0, 0.98, 0.1), K.cyl(0.018, 0.018, 0.34, paint(0xaab2b4, 0.3, { metalness: 0.6 }), -0.27, 0.9, 0.12, 10), K.mesh(new THREE.SphereGeometry(0.042, 16, 12), paint(0xd9342b, 0.4), -0.27, 1.09, 0.12), contact(1, 0.7)); g.children[1].rotation.x = -0.5; const s = textPanel(['핸드컨트롤 연습대', '밀면 멈추고 당기면 달려요'], { w: 1.4, h: 0.5, bg: '#2b6f77', size: 100 }); s.position.set(0, 1.62, -0.12); g.add(s, K.cyl(0.03, 0.03, 1.5, paint(0x7f8a8d), 0, 0.75, -0.16)); add(K.at(g, 3.7, 0, -15.5, -0.95));
-      return [{ x: 3.1, z: -15, r: 2.6, at: [3.7, 2.15, -15.5], label: '손잡이 연습하기', run: (c) => c.gauge({ title: '핸드컨트롤 연습', text: '손잡이가 색칠한 칸에 올 때 눌러 주세요. 놓칠 때마다 칸이 넓어져요.', button: '손잡이 멈추기', low: '제동', high: '가속', say: ['부드럽게 출발!', '알맞은 속도예요.', '정확히 멈췄어요!'] }) }];
+      return [{ x: 3.1, z: -15, r: 2.6, at: [3.7, 2.15, -15.5], label: '손잡이 연습하기', run: (c) => c.drive() }];
     } },
   { title: '이름을 잃은 물건', goal: '', where: '전시실 안 진열대', need: 3, done: '물건마다 제 이름을 찾았어요.', clues: ['샘에서 길은 물을 등에 지고 나르던 것은 무엇일까요?', '해녀가 바다에서 숨을 고를 때 몸을 기대던 것은?', '대나무로 엮어 짐도 담고 아기도 눕히던 것은?'],
     build() {

@@ -4,6 +4,7 @@ import { paint, contact } from './world/materials.js';
 import { once } from './world/jeju.js';
 import { options } from './ui.js';
 import { sfx } from './sfx.js';
+import { drivePractice } from './drive.js';
 
 // 놀이 요소: 길 위의 감귤 모으기, 장면마다 미션 하나, 도장, 여행 사진. 놓쳐도 실패가 아니고 '이어진 길' 점수와 따로 센다.
 const $ = (id) => document.getElementById(id), wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -25,12 +26,14 @@ export function createPlay({ S, C, ui, me, chapters, wear, shoot }) {
       return mini(title, text, (body, done, tell) => {
         body.innerHTML = `<div class="gauge" aria-hidden="true"><i class="zone"></i><i class="mark"></i></div><div class="ends"><span>${low}</span><span>${high}</span></div><button type="button" class="primary big">${button}</button>`;
         const zone = body.querySelector('.zone'), mark = body.querySelector('.mark'), b = body.querySelector('button'); let hit = 0, w = P.gauge.zone, z = 0.62, v = 0, t0 = performance.now(), live = true;
-        const place = () => { zone.style.left = `${z * 100}%`; zone.style.width = `${w * 100}%`; }; place(); const period = P.gauge.period * (options.slow ? P.gauge.slow : 1) * 1000;
+        const place = () => { z = Math.max(0, Math.min(z, 1 - w)); zone.style.left = `${z * 100}%`; zone.style.width = `${w * 100}%`; }; place(); const period = P.gauge.period * (options.slow ? P.gauge.slow : 1) * 1000;
         const run = (now) => { if (!live) return; v = 0.5 - 0.5 * Math.cos((now - t0) / period * Math.PI * 2); mark.style.left = `${v * 100}%`; requestAnimationFrame(run); }; requestAnimationFrame(run);
         b.onclick = () => { if (hit >= 3) return; if (v >= z - 0.02 && v <= z + w + 0.02) { hit++; sfx(drum ? 'drum' : 'ok'); tell(`${say[hit - 1]} (${hit}/3)`); w = P.gauge.zone; z = [0.62, 0.12, 0.4][hit % 3]; if (hit === 3) { live = false; setTimeout(() => done(true), 700); } } else { sfx('again'); w = Math.min(1, w + P.gauge.grow); z = Math.max(0, Math.min(1 - w, z - P.gauge.grow / 2)); tell('조금 넓혀 둘게요. 한 번 더!'); } place(); };
         return { focus: b, stop: () => { live = false; } };
       });
     },
+    /** 핸드컨트롤: 당겨서 출발하고 밀어서 멈춘다. 시간 제한이 없다 */
+    drive() { return mini('핸드컨트롤 연습', '발 대신 손으로 운전하는 차예요. 손잡이를 몸 쪽으로 당기면 달리고, 앞으로 밀면 멈춰요. 시간 제한이 없으니 천천히 해 보세요.', drivePractice); },
     /** 원이 커지면 들이쉬고 작아지면 내쉰다. 누를 것이 없다 */
     breathe() {
       return mini('숨 고르기', '원이 커질 때 들이쉬고, 작아질 때 내쉬어 보세요. 가만히 있어도 이어집니다.', (body, done, tell) => {
@@ -41,8 +44,8 @@ export function createPlay({ S, C, ui, me, chapters, wear, shoot }) {
     },
   };
   function mini(title, text, make) {
-    const d = $('mini'); $('miniTitle').textContent = title; $('miniText').textContent = text; const msg = $('miniSay'); msg.textContent = ''; S.mode = 'dialog'; S.speed = 0;
-    return new Promise((ok) => { let over = false; const end = (v) => { if (over) return; over = true; game.stop?.(); d.oncancel = null; d.close(); S.mode = 'drive'; ok(v); }; const game = make($('miniBody'), end, (t) => { msg.textContent = t; }); $('miniStop').onclick = () => end(false); d.oncancel = (e) => { e.preventDefault(); end(false); }; d.showModal(); (game.focus || $('miniStop')).focus(); });
+    const d = $('mini'); $('miniTitle').textContent = title; $('miniText').textContent = text; const msg = $('miniSay'); msg.textContent = ''; $('miniStop').hidden = false; S.mode = 'dialog'; S.speed = 0;
+    return new Promise((ok) => { let over = false; const end = (v) => { if (over) return; over = true; game.stop?.(); d.oncancel = null; d.close(); S.mode = 'drive'; ok(v); }; const game = make($('miniBody'), end, (t) => { msg.textContent = t; }); const leave = () => end(!!game.won?.()); $('miniStop').onclick = leave; d.oncancel = (e) => { e.preventDefault(); leave(); }; d.showModal(); (game.focus || $('miniStop')).focus(); });
   }
   /** 앞 장면의 알림을 치운다 */
   function clear() { toastT = 0; for (const k of ['toast', 'stampPop', 'snap', 'act']) $(k).hidden = true; }

@@ -1,0 +1,216 @@
+import * as THREE from 'three';
+import { CONFIG as C } from './config.js';
+import chapters from './scenes/index.js';
+import { rider } from './world/wheelchair.js';
+import { reseed, loadSurfaces } from './world/materials.js';
+import { createMirror } from './world/ground.js';
+import { oreums } from './world/props.js';
+import { createSky, preloadSky } from './world/sky.js';
+import { createPost } from './world/post.js';
+import { SunLight } from 'three/addons/lights/SunLight.js';
+import { createUI, options } from './ui.js';
+import { createCompare } from './compare.js';
+
+await loadSurfaces();
+const canvas = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+const ratios = C.quality.ratios.filter((r) => r < devicePixelRatio); ratios.unshift(Math.min(devicePixelRatio, C.quality.ratios[0]));
+renderer.setPixelRatio(ratios[0]);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = C.light.exposure;
+const scene = new THREE.Scene(); scene.fog = new THREE.Fog(0xffffff, 30, 160);
+const camera = new THREE.PerspectiveCamera(C.camera.fov, 1, 0.1, 900);
+const hemi = new THREE.HemisphereLight(0xffffff, 0x8a7b62, 1.4), sun = new SunLight(0xffffff, 3);
+// 그림자는 가까운 곳과 먼 곳 두 장으로 나눠 그린다. 발밑은 또렷하고 길 끝까지 끊기지 않는다.
+sun.castShadow = true; sun.shadow.mapSize.setScalar(C.light.shadowSize); sun.shadow.camera.far = C.light.shadowFar; sun.shadow.bias = C.light.shadowBias; sun.shadow.normalBias = C.light.shadowNormalBias;
+scene.add(hemi, sun);
+const post = createPost(renderer, scene, camera, C.bloom), mirror = createMirror(renderer, scene, camera);
+const sky = createSky(renderer, scene);
+const me = rider(); scene.add(me);
+
+const S = { mode: 'title', i: 0, x: 0, z: 0, y: 0, yaw: 0, camYaw: 0, slope: 0, speed: 0, t: 0, crossed: false, score: 0, cards: [], path: null, world: null, fade: 0, bump: 0, auto: null, indoor: false, dim: 0, sunColor: new THREE.Color(), sunPower: 0, wear: {}, slopeAt: 0 };
+const keys = { up: 0, down: 0, left: 0, right: 0 };
+const pos = new THREE.Vector3(), camPos = new THREE.Vector3(), look = new THREE.Vector3();
+
+const ui = createUI({ chapters, onStart: start, onAgain: start, onOptions: () => {}, onCompare: (what) => { if (what === 'all') compare.open(true); else if (what === 'close') compare.close(); else if (what === 'prev' || what === 'next') compare.go(S.i + (what === 'next' ? 1 : -1)); else if (S.mode === 'view') compare.show(what === 'then'); else if (S.mode === 'drive') compare.open(false, what === 'then'); } });
+const wear = (k, v) => { me.userData[k](v); S.wear[k] = v; };
+
+function dispose(root) { root.traverse((o) => { o.geometry?.dispose(); for (const m of [].concat(o.material || [])) { if (m.map && !m.map.userData.shared) m.map.dispose(); m.dispose(); } if (o.isInstancedMesh) o.dispose(); }); scene.remove(root); }
+// 시간대 i와 i+1 사이를 k만큼 섞는다. 해의 위치와 사진은 그대로 두고 색과 세기만 저문다.
+const tA = new THREE.Color(), tB = new THREE.Color();
+function timeAt(i, k) {
+  const a = C.time[i], b = C.time[Math.min(i + 1, C.time.length - 1)], n = (x, y) => x + (y - x) * k, v = (x, y) => x.map((q, j) => n(q, y[j]));
+  return { ...a, exposure: n(a.exposure, b.exposure), sat: n(a.sat, b.sat), tintTop: v(a.tintTop, b.tintTop), tintLow: v(a.tintLow, b.tintLow), sun: tA.set(a.sun).lerp(tB.set(b.sun), k).getHex(), power: n(a.power, b.power), fogNear: n(a.fogNear, b.fogNear), fogFar: n(a.fogFar, b.fogFar) };
+}
+// 빛이 오는 방향. SunLight는 자기 위치에서 원점 쪽으로 비춘다.
+function aim({ elev, azim }) { const e = THREE.MathUtils.degToRad(elev), a = THREE.MathUtils.degToRad(azim); sun.position.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)); }
+/** 실내에서는 해 대신 천장 조명이 그림자를 만든다. 문턱에서 잠깐 어두워지는 사이에 바꾼다. */
+function keyLight(dt) {
+  const w = S.world, L = C.light.indoor, want = w.keyFrom !== undefined && S.z < w.keyFrom;
+  if (want !== S.indoor) { S.dim = Math.max(0, S.dim - dt * 2.5); if (S.dim === 0) { S.indoor = want; aim(want ? L : C.time[S.i]); w.roof?.forEach((o) => { o.castShadow = !want; }); } } else S.dim = Math.min(1, S.dim + dt * 2.5);
+  if (S.indoor) sun.color.set(L.color); else sun.color.copy(S.sunColor); sun.intensity = (S.indoor ? L.power : S.sunPower) * S.dim; sun.shadow.radius = S.indoor ? L.soft : C.light.shadowSoft;
+}
+function setTime(i) {
+  const t = C.time[i]; aim(t);
+  S.dusk = -1; post.set(C.bloom.strength * (t.bloom ?? 1)); hemi.color.set(0xffffff); scene.environmentIntensity = t.env; tint(0, false);
+  if (C.time[i + 1]) preloadSky(C.time[i + 1].file);
+  return sky.use(timeAt(i, 0));
+}
+function tint(k, soft = true) {
+  if (soft && Math.abs(k - S.dusk) < 0.004) return; S.dusk = k; const t = timeAt(S.i, k);
+  sky.apply(t, false); S.sunColor.set(t.sun); S.sunPower = t.power; hemi.groundColor.copy(sky.haze).multiplyScalar(0.5);
+}
+/** keep이면 지금 장면을 지우지 않고 치워만 둔다(전후 비교를 보고 돌아올 때 쓴다) */
+function load(i, keep) {
+  if (S.world) { if (keep) scene.remove(S.world.root); else dispose(S.world.root); }
+  reseed(1000 + i * 77); S.i = i; S.world = chapters[i].build(); const w = S.world; if (!w.openSea) w.root.add(oreums()); scene.add(w.root); mirror.set(w.wet); w.fixed.visible = w.help.visible = false; w.barrier.visible = true; S.solids = solids(w.root); w.casters = casters(w); thin(true); S.zoom = 1; S.kick = S.kickV = 0;
+  Object.assign(S, { x: 0, z: 2, y: w.y0 || 0, yaw: 0, camYaw: 0, slope: 0, speed: 0, crossed: false, path: null, bump: 0 });
+  me.visible = true; for (const k of ['headphones', 'beach', 'shades']) wear(k, false); me.userData.transfer(); S.skyReady = setTime(i); relight(); ui.chapter(i); updateCamera(1, true);
+}
+function relight() { aim(C.time[S.i]); S.indoor = false; S.dim = 0; keyLight(0); S.dim = 1; keyLight(0); S.dusk = -1; }
+const compare = createCompare({ S, C, scene, camera, me, ui, chapters, load, dispose, mirror, setTime, relight, wear });
+function start() { S.score = 0; S.cards = []; ui.cards(S.cards); ui.hideEnding(); ui.title(false); enter(0); }
+function enter(i) { load(i); S.mode = 'drive'; S.fade = 1; ui.say(chapters[i].intro); ui.hint(i === 0 ? '↑ 키를 누르고 있으면 앞으로 갑니다' : ''); }
+function record() { const ch = chapters[S.i]; if (!S.cards.includes(ch)) { S.cards.push(ch); S.score += C.score.connectNext; ui.cards(S.cards); } }
+
+async function meetBarrier() {
+  S.mode = 'dialog'; S.speed = 0; ui.say(''); ui.hint(''); const b = chapters[S.i].barrier;
+  const c = await ui.ask(b.text, [['detour', b.detour[0]], ['help', b.help[0]], ['record', b.record[0]]]);
+  S.choice = c; const w = S.world; S.score += C.score.connectMe; ui.say(b[c][1]);
+  if (c === 'record') { record(); w.barrier.visible = false; w.fixed.visible = true; }
+  if (c === 'help') { w.help.visible = true; if (w.onHelp) w.onHelp(); else if (!w.keepBarrier) w.barrier.visible = S.i === 7; }
+  w.onCross?.(c); if (w.headphonesOn?.includes(c)) wear('headphones', true);
+  S.path = [...w.paths[c]]; S.wait = 0; S.mode = 'cross';
+}
+async function crossed() {
+  const w = S.world, ch = chapters[S.i]; S.crossed = true; S.path = null; S.speed = 0; if (!w.endAfterCross && w.yAfter !== undefined) S.y = w.yAfter;
+  if (S.choice !== 'record') { S.mode = 'dialog'; const a = await ui.ask('다음에 올 사람을 위해 이 길을 기록해 둘까요?', [['yes', '개선 제안으로 기록하기'], ['no', '그대로 여행하기']]); if (a === 'yes') record(); }
+  if (S.speed === 0) ui.say(ch.after); S.outT = 0; S.mode = w.endAfterCross ? 'arrive' : 'drive';
+}
+function finish() {
+  if (S.mode === 'out' || S.mode === 'finale') return;
+  if (S.i === chapters.length - 1) { S.mode = 'finale'; S.outT = 0; ui.say(chapters[S.i].finale, 'finale'); } else { S.mode = 'out'; ui.say(''); }
+}
+
+function followPath(dt, k) {
+  const p = S.path[0]; if (!p) { crossed(); return; }
+  if (S.wait > 0) { S.wait -= dt; S.speed = 0; if (S.wait <= 0) S.path.shift(); return; }
+  p.from ??= { x: S.x, z: S.z, y: S.y }; const f = p.from, ty = p.y ?? f.y, len = Math.hypot(p.x - f.x, p.z - f.z), lift = len < 0.05;
+  const v = lift ? 0.24 : C.player.crossSpeed; p.d = (p.d || 0) + dt * v * k; const total = lift ? Math.abs(ty - f.y) : len, u = total < 1e-4 ? 1 : Math.min(1, p.d / total);
+  S.x = f.x + (p.x - f.x) * u; S.z = f.z + (p.z - f.z) * u; S.y = f.y + (ty - f.y) * u; S.speed = lift || u >= 1 ? 0 : v * k; S.slopeTo = lift || !len ? 0 : (ty - f.y) / len;
+  if (!lift && len) S.yawTo = Math.atan2(-(p.x - f.x), -(p.z - f.z)); p.during?.(u, S.y);
+  if (u >= 1) { p.call?.(me); if (p.swap) wear('beach', true); if (p.wait) S.wait = p.wait; else S.path.shift(); }
+}
+const turn = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
+
+function step(dt) {
+  S.t += dt; const z0 = S.z; const w = S.world, k = options.slow ? C.player.slowFactor : 1; S.side = 0; S.slopeTo = 0;
+  if (S.auto) S.auto();
+  if (S.mode === 'drive') {
+    const P = C.player, side = keys.right - keys.left, fwd = keys.up - keys.down;
+    const v = fwd > 0 ? P.speed : fwd < 0 ? -P.backSpeed : 0; S.speed += (v * k - S.speed) * Math.min(1, dt * 3.2); if (Math.abs(S.speed) < 0.01) S.speed = 0;
+    const roll = Math.min(1, Math.abs(S.speed) / 1.2 + (side ? 0.35 : 0)); S.x += side * P.sideSpeed * k * roll * dt; S.z -= S.speed * dt; S.side = side;
+    const [lo, hi] = w.bounds || [-P.halfWidth, P.halfWidth]; S.x = THREE.MathUtils.clamp(S.x, S.crossed && !w.bounds ? -P.halfWidth : lo, hi); S.z = Math.min(S.z, 4);
+    S.yawTo = -side * 0.42 * Math.sign(S.speed || 1); if (S.speed > 0.5) ui.hint('');
+    const gate = C.barrierZ + C.triggerDistance; if (!S.crossed && S.z <= gate) { S.z = gate; meetBarrier(); }
+    if (S.crossed && S.z <= (w.endZ || C.endZ)) finish();
+  } else if (S.mode === 'cross') followPath(dt, k);
+  else if (S.mode === 'arrive') { S.outT += dt; if (S.outT > 2.4) finish(); }
+  else if (S.mode === 'finale') { S.outT += dt; S.speed *= 1 - Math.min(1, dt * 2); if (S.outT > 5.5) { S.mode = 'end'; ui.ending(S.cards, Math.round(S.score / chapters.length)); } }
+  else if (S.mode === 'view') S.slopeTo = S.slopeAt;
+  else S.speed *= 1 - Math.min(1, dt * 5);
+  ui.compare({ view: S.mode === 'view', drive: S.mode === 'drive', on: compare.on, gallery: compare.gallery });
+  if (S.mode === 'out') { S.fade += dt * 1.6; if (S.fade >= 1) enter(S.i + 1); } else S.fade = Math.max(0, S.fade - dt * 1.3);
+  ui.fade(Math.min(1, S.fade));
+
+  S.yaw = turn(S.yaw, S.yawTo || 0, Math.min(1, dt * 5)); S.slope += (S.slopeTo - S.slope) * Math.min(1, dt * 7);
+  bumps(dt, z0); me.position.set(S.x, S.y + Math.max(0, S.kick || 0) * 0.018, S.z); me.rotation.set(S.slope, S.yaw, 0, 'YXZ'); me.userData.animate(dt, S.speed, S.side, S.slope); pos.copy(me.position);
+  w?.update?.(dt, S.t, pos, options); updateCamera(dt);
+  if (S.mode !== 'title') tint(THREE.MathUtils.clamp((2 - (S.mode === 'view' ? C.barrierZ : S.z)) / 60, 0, 1) * C.drift);
+  keyLight(dt); thin();
+  const near = Math.min(1, dt * 2), inside = w?.indoorFrom !== undefined && S.z < w.indoorFrom, env = inside ? C.indoorEnv : C.time[S.i].env; scene.environmentIntensity += (env - scene.environmentIntensity) * near; hemi.intensity += ((inside ? C.indoorBounce : C.light.skyFill) - hemi.intensity) * near;
+}
+// 멀리 있는 작은 물건의 그림자는 보이지 않는데도 그리는 시간의 절반을 쓴다. 가까워지면 켠다.
+const ball = new THREE.Sphere();
+function casters(w) {
+  const list = []; w.root.updateMatrixWorld(true);
+  w.root.traverse((o) => { if (!o.isMesh || !o.castShadow || w.roof?.includes(o)) return; if (o.isInstancedMesh) { o.computeBoundingSphere(); ball.copy(o.boundingSphere); } else { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); ball.copy(o.geometry.boundingSphere); } const r = ball.radius * o.matrixWorld.getMaxScaleOnAxis(); if (r < 9) list.push({ o, c: ball.center.clone(), r }); });
+  return list;
+}
+let beat = 0;
+function thin(now) {
+  if (!now && beat++ % 12) return; const L = C.light, z0 = S.mode === 'view' ? C.barrierZ : S.z;
+  for (const { o, c, r } of S.world.casters) { const d = z0 - ball.center.copy(c).applyMatrix4(o.matrixWorld).z, reach = L.shadowNear + r * L.shadowBySize; o.castShadow = d < reach && d > -14 - r * 3; }
+}
+// 카메라와 주인공 사이를 막는 큰 물체(벽, 지붕, 천막). 속이 보이는 차와 사람, 가는 기둥은 뺀다
+const ray = new THREE.Raycaster(), eye = new THREE.Vector3(), way = new THREE.Vector3(), box = new THREE.Box3(), dims = new THREE.Vector3();
+function solids(root) {
+  const list = []; root.updateMatrixWorld(true);
+  const visit = (o) => { if (o.userData.kit || o.userData.roll || o.userData.set) return; if (o.isMesh && !o.isInstancedMesh && !o.material.transparent && !o.material.alphaTest) { box.setFromObject(o).getSize(dims); if (Math.max(dims.x, dims.z) > 1 && Math.max(dims.x, dims.z) < 60 && box.max.y > 0.9 && dims.x * dims.y * dims.z < 6000) list.push(o); } o.children.forEach(visit); };
+  visit(root); return list;
+}
+const shown = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+/** 막는 것이 있으면 그 앞까지 당긴다. 당길 때는 빠르게, 물러날 때는 천천히 */
+function clearView(to, dt, snap) {
+  eye.set(S.x, S.y + 1.15, S.z); const far = way.copy(to).sub(eye).length(), sx = way.z / far * 0.55, sz = -way.x / far * 0.55; let d = far;
+  // 화면 폭만큼 네 줄기로 잰다: 가운데, 위, 왼쪽, 오른쪽
+  for (const [a, up] of [[0, 0], [0, 0.35], [1, 0], [-1, 0]]) { ray.set(eye, way.copy(to).sub(eye).add(dims.set(a * sx, up, a * sz)).normalize()); ray.far = far + C.camera.gap; const h = ray.intersectObjects(S.solids || [], false).find((q) => shown(q.object)); if (h) d = Math.min(d, Math.max(C.camera.near, h.distance - C.camera.gap)); }
+  way.copy(to).sub(eye).normalize();
+  const want = Math.min(1, d / far); S.zoom = snap ? want : S.zoom + (want - S.zoom) * Math.min(1, dt * (want < S.zoom ? 14 : 1.6)); if (S.zoom < 0.999) to.copy(eye).addScaledVector(way, far * S.zoom);
+}
+/** 지나온 이음매나 턱 */
+function bumps(dt, before) {
+  const hit = (S.world?.bumps || []).filter((z) => (before - z) * (S.z - z) < 0).length + (S.world?.seams || []).reduce((n, [a, b, gap]) => n + (S.z < a && S.z > b && Math.floor(before / gap) !== Math.floor(S.z / gap) ? 0.45 : 0), 0);
+  if (hit && Math.abs(before - S.z) < 1) S.kickV = Math.min(1.4, (S.kickV || 0) + hit) ; S.kick = (S.kick || 0) + (S.kickV || 0) * dt * 16; S.kickV = (S.kickV || 0) - ((S.kick || 0) * 22 + (S.kickV || 0) * 9) * dt;
+}
+function updateCamera(dt, snap) {
+  if (S.mode === 'view') { compare.camera(look); camera.lookAt(look); camPos.copy(camera.position); sky.dome.position.copy(camera.position); return; }
+  const c = C.camera, k = snap ? 1 : 1 - Math.exp(-dt * c.follow), moving = Math.abs(S.speed) / C.player.speed; S.camYaw = snap ? S.yaw : turn(S.camYaw, S.mode === 'cross' ? S.yaw * 0.72 : S.yaw * 0.25, 1 - Math.exp(-dt * 2.2));
+  const portrait = camera.aspect < 0.8 ? 1.25 : 1; let back = c.back * portrait, hx = S.x + Math.sin(S.camYaw) * back, hz = S.z + Math.cos(S.camYaw) * back, hy = S.y + c.height * portrait;
+  const inX = 4.7; if (S.world?.indoorFrom !== undefined && S.z < S.world.indoorFrom) hx = THREE.MathUtils.clamp(hx, -inX, inX);
+  S.aside = THREE.MathUtils.lerp(S.aside || 0, ui.asking ? 1 : 0, k * 0.6); const wide = camera.aspect > 1;
+  hy += S.aside * (wide ? 0.25 : 1.5);
+  if (S.mode === 'cross' && S.world?.camMax) hy = Math.min(hy, S.y + S.world.camMax); // 정류장 지붕이 주인공을 가리지 않게
+  if (S.mode === 'title') { hx = S.x + 2.4; hz = S.z + 4.1; hy = 1.75; }
+  camPos.lerp(look.set(hx, hy, hz), k); if (snap) camPos.set(hx, hy, hz); camera.position.copy(camPos); if (S.mode !== 'title') clearView(camera.position, dt, snap);
+  if (!options.calm && moving > 0.02) { const r = S.world?.rough?.(S.z) ?? 0.25, a = c.shake * moving * (0.5 + r * 2.2); camera.position.y += Math.sin(S.t * 23) * a; camera.position.x += Math.sin(S.t * 17.3) * a * 0.5; }
+  if (!options.calm) camera.position.y += (S.kick || 0) * c.bump;
+  if (S.mode === 'title') look.set(S.x - 2.6, 1.25, S.z - 3.5); else look.set(S.x - Math.sin(S.camYaw) * c.lookAhead, S.y + c.lookHeight, S.z - Math.cos(S.camYaw) * c.lookAhead);
+  if (S.mode !== 'title') { if (wide) look.x += S.aside * 1.75; look.y -= S.aside * (wide ? 0.55 : 4.6); }
+  camera.lookAt(look); if (!options.calm) camera.rotation.z += S.slope * c.tilt - (S.lean = (S.lean || 0) + ((S.side || 0) - (S.lean || 0)) * (snap ? 1 : Math.min(1, dt * 3))) * c.sway;
+  sky.dome.position.copy(camera.position);
+}
+
+const map = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
+addEventListener('keydown', (e) => {
+  if (document.querySelector('dialog[open]')) return;
+  if (e.code === 'KeyC' && !e.metaKey && !e.ctrlKey) compare.toggle();
+  if (S.mode === 'view') { if (e.code === 'Escape') compare.close(); else if (compare.gallery && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) compare.go(S.i + (e.code === 'ArrowRight' ? 1 : -1)); return; }
+  const k = map[e.code]; if (k && !document.querySelector('dialog[open]') && S.mode !== 'end' && S.mode !== 'title') { keys[k] = 1; e.preventDefault(); } });
+addEventListener('keyup', (e) => { const k = map[e.code]; if (k) keys[k] = 0; });
+const release = () => { for (const k in keys) keys[k] = 0; }; addEventListener('blur', release); document.addEventListener('visibilitychange', release);
+document.querySelectorAll('#pad button').forEach((b) => { const k = b.dataset.key; b.addEventListener('pointerdown', (e) => { keys[k] = 1; b.setPointerCapture(e.pointerId); }); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, () => { keys[k] = 0; }); b.addEventListener('contextmenu', (e) => e.preventDefault()); });
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); post.size(w, h); mirror.size(w, h); camera.aspect = w / h; camera.fov = w / h < 0.8 ? C.camera.fov * 1.22 : C.camera.fov; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+
+let slow = 0;
+function tune(ms) {
+  slow = ms > 250 ? slow : ms > C.quality.slowMs ? slow + 1 : Math.max(0, slow - 2);
+  if (slow <= C.quality.frames) return;
+  slow = 0;
+  if (ratios.length > 1) { ratios.shift(); renderer.setPixelRatio(ratios[0]); resize(); }
+  else if (post.on) { post.on = mirror.on = false; post.lite(); sun.shadow.mapSize.setScalar(C.quality.liteShadow); sun.shadow.map?.dispose(); sun.shadow.map = null; }
+}
+// 고대비 모드에서는 글자와 경계가 흐려지지 않게 빛 번짐을 끈다
+function draw() {
+  const w = S.world, inside = w?.indoorFrom !== undefined && S.z < w.indoorFrom - 6; renderer.info.reset();
+  if (!inside) mirror.draw(w?.waterY?.(S.z) ?? 0, S.t, options.calm);
+  post.draw(!options.contrast);
+}
+
+// 점검용 통로: tools/check.mjs가 이 함수로 자동 플레이하고 화면을 찍는다.
+window.__game = { S, options, keys, ui, renderer, scene, camera, sun, me, chapters, start, enter, step, tune, draw, compare, post, mirror, hold: false };
+load(0); ui.cards(S.cards);
+const begin = document.getElementById('btnStart'); begin.disabled = document.getElementById('btnCompareAll').disabled = false; begin.textContent = '여행 시작하기';
+let last = performance.now();
+renderer.setAnimationLoop((now) => { const ms = now - last, dt = Math.min(0.05, ms / 1000); last = now; if (window.__game.hold) return; tune(ms); if (!ui.paused) step(dt); draw(); });

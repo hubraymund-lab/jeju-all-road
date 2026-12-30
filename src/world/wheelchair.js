@@ -36,6 +36,12 @@ function wheelchair(accent) {
   const F = new THREE.Mesh(merge(fm), metal()), T = new THREE.Mesh(merge(sm), soft()); for (const m of [F, T]) m.castShadow = m.receiveShadow = true; g.add(F, T);
   return { g, bigs, casters };
 }
+/** 감귤 상자. 바닥이 y=0 */
+export function tangerineBox() {
+  const o = [slab(0.34, 0.016, 0.24, 0x9c7142, 0, 0.008, 0)]; for (const s of [-1, 1]) for (const h of [0.035, 0.09]) o.push(slab(0.34, 0.044, 0.012, 0xc4965f, 0, h, s * 0.12), slab(0.012, 0.044, 0.24, 0xc4965f, s * 0.17, h, 0));
+  for (let i = 0; i < 18; i++) { const l = i > 11 ? 1 : 0, c = l ? i - 12 : i; o.push(dye(new THREE.SphereGeometry(0.036, 12, 9).scale(1, 0.86, 1).translate(((c % (4 - l)) - (3 - l) / 2) * 0.076, 0.05 + l * 0.052, (((c / (4 - l)) | 0) - (l ? 0.5 : 1)) * 0.07), i % 4 ? 0xf08a24 : 0xe87a18)); if (l) o.push(dye(new THREE.BoxGeometry(0.03, 0.003, 0.014).rotateY(i).translate(((c % 3) - 1) * 0.076, 0.136, (((c / 3) | 0) - 0.5) * 0.07), 0x3f6b35)); }
+  const m = new THREE.Mesh(merge(o), soft()); m.castShadow = m.receiveShadow = true; return m;
+}
 /** 해변용 휠체어: 모래에 빠지지 않는 넓은 풍선 바퀴. 앞이 +z. */
 export function beachChair() {
   const g = new THREE.Group(), wheels = [], white = 0xf1f2ee, blue = 0x2f86a6, fm = [], sm = [];
@@ -54,11 +60,15 @@ export function rider() {
   const phones = piece([dye(new THREE.TorusGeometry(0.1, 0.0095, 8, 26, Math.PI).translate(0, 0.12, 0), 0xe8762c), ...[-1, 1].map((s) => dye(new THREE.CylinderGeometry(0.04, 0.036, 0.034, 20).rotateZ(Math.PI / 2).translate(s * 0.095, 0.098, 0), 0x22282b)), ...[-1, 1].map((s) => dye(new THREE.CylinderGeometry(0.03, 0.03, 0.01, 18).rotateZ(Math.PI / 2).translate(s * 0.115, 0.098, 0), 0xe8762c))]); phones.visible = false; k.head.add(phones);
   const shades = piece([-1, 1].flatMap((s) => [dye(new THREE.SphereGeometry(0.022, 14, 10).scale(1.1, 0.85, 0.35).translate(s * 0.031, 0.104, 0.092), 0x14181a), dye(new THREE.BoxGeometry(0.005, 0.006, 0.09).translate(s * 0.076, 0.107, 0.045), 0x14181a)]), metal()); shades.visible = false; k.head.add(shades);
   const shadow = contact(1.05, 1.5); all.add(chair, beach, body, shadow);
-  let phase = 0, onBeach = false, seated = 0, act = 0; const goal = new V(), lap = new V(), rim = new V();
+  let phase = 0, onBeach = false, isPushed = false, box = null, seated = 0, act = 0; const goal = new V(), lap = new V(), rim = new V();
   /** 바퀴 고리 위의 점(각도 a, 0이 맨 위 +가 앞)을 몸통 좌표로 옮긴다 */
   const local = (v) => { v.sub(k.hips.position); const c = Math.cos(-k.upper.rotation.x), n = Math.sin(-k.upper.rotation.x), y = v.y * c - v.z * n, z = v.y * n + v.z * c; return v.set(v.x, y, z); };
   root.userData = {
     kit: k, headphones(on) { phones.visible = on; }, shades(on) { shades.visible = on; },
+    /** 다른 사람이 밀어 주는 동안에는 손을 무릎에 둔다 */
+    pushed(on) { isPushed = !!on; },
+    /** 무릎에 올려 나르는 감귤 상자 */
+    carry(on) { if (on && !box) { box = tangerineBox(); box.position.set(0, 0.655, 0.27); body.add(box); } if (box) box.visible = !!on; },
     beach(on) { onBeach = on; chair.visible = !on; beach.visible = on; body.position.set(0, on ? -0.04 : 0, on ? -0.02 : 0); },
     /** 자동차로 옮겨 타기. a: 몸이 좌석으로 옮겨 앉은 정도, b: 휠체어를 접어 뒷자리에 실은 정도. to = 좌석과 짐칸 자리 */
     transfer(a = 0, b = 0, to) {
@@ -68,7 +78,7 @@ export function rider() {
     animate(dt, speed, side, slope) {
       bigs.forEach((b, i) => { b.rotation.x += ((speed + (i ? -1 : 1) * side * -0.35 * Math.min(1, Math.abs(speed) + 0.4)) * dt) / R; }); wheels.forEach((b) => { b.rotation.x += (speed * dt) / b.userData.r; });
       const steer = THREE.MathUtils.clamp(-side * 0.75, -1.1, 1.1) + (speed < -0.1 ? Math.PI : 0); casters.forEach(({ c, wheel }) => { c.rotation.y = damp(c.rotation.y, steer, dt * 7); wheel.rotation.x += (speed * dt) / 0.062; }); // 앞바퀴는 가는 쪽으로 늦게 따라 돈다
-      const moving = Math.min(1, Math.abs(speed) / 1.2) * (onBeach || seated ? 0 : 1); act = damp(act, moving, dt * 5); const rate = 3.6 + Math.abs(speed) * 0.75; phase += dt * rate * moving;
+      const moving = Math.min(1, Math.abs(speed) / 1.2) * (onBeach || seated || isPushed ? 0 : 1); act = damp(act, moving, dt * 5); const rate = 3.6 + Math.abs(speed) * 0.75; phase += dt * rate * moving;
       // 한 번 밀기: 앞 45%는 고리를 잡고 밀고, 나머지는 손을 떼어 뒤로 돌아온다
       const u = (phase / (Math.PI * 2)) % 1, push = u < 0.45, w = push ? u / 0.45 : (u - 0.45) / 0.55, sw = w * w * (3 - 2 * w), ang = push ? -0.42 + sw * 1.24 : 0.82 - sw * 1.24, off = push ? 0 : Math.sin(w * Math.PI) * 0.075, thrust = push ? Math.sin(w * Math.PI) : -0.25 * Math.sin(w * Math.PI);
       const lean = act * (0.13 + thrust * 0.11) + Math.max(0, slope) * 1.5 + Math.min(0, slope) * 0.7; k.upper.rotation.x = damp(k.upper.rotation.x, THREE.MathUtils.clamp(lean + (onBeach ? -0.2 : 0), -0.3, 0.5), dt * 9); k.upper.rotation.y = damp(k.upper.rotation.y, -side * 0.1, dt * 4); k.upper.rotation.z = damp(k.upper.rotation.z, side * 0.05, dt * 4);

@@ -10,6 +10,7 @@ import { createPost } from './world/post.js';
 import { SunLight } from 'three/addons/lights/SunLight.js';
 import { createUI, options } from './ui.js';
 import { createCompare } from './compare.js';
+import { createPlay } from './play.js';
 
 await loadSurfaces();
 const canvas = document.getElementById('stage');
@@ -65,12 +66,13 @@ function load(i, keep) {
   if (S.world) { if (keep) scene.remove(S.world.root); else dispose(S.world.root); }
   reseed(1000 + i * 77); S.i = i; S.world = chapters[i].build(); const w = S.world; if (!w.openSea) w.root.add(oreums()); scene.add(w.root); mirror.set(w.wet); w.fixed.visible = w.help.visible = false; w.barrier.visible = true; S.solids = solids(w.root); w.casters = casters(w); thin(true); S.zoom = 1; S.kick = S.kickV = 0;
   Object.assign(S, { x: 0, z: 2, y: w.y0 || 0, yaw: 0, camYaw: 0, slope: 0, speed: 0, crossed: false, path: null, bump: 0 });
-  me.visible = true; for (const k of ['headphones', 'beach', 'shades']) wear(k, false); me.userData.transfer(); S.skyReady = setTime(i); relight(); ui.chapter(i); updateCamera(1, true);
+  me.visible = true; for (const k of ['headphones', 'beach', 'shades', 'pushed', 'carry']) wear(k, false); me.userData.transfer(); S.skyReady = setTime(i); relight(); ui.chapter(i); updateCamera(1, true);
 }
 function relight() { aim(C.time[S.i]); S.indoor = false; S.dim = 0; keyLight(0); S.dim = 1; keyLight(0); S.dusk = -1; }
 const compare = createCompare({ S, C, scene, camera, me, ui, chapters, load, dispose, mirror, setTime, relight, wear });
-function start() { S.score = 0; S.cards = []; ui.cards(S.cards); ui.hideEnding(); ui.title(false); enter(0); }
-function enter(i) { load(i); S.mode = 'drive'; S.fade = 1; ui.say(chapters[i].intro); ui.hint(i === 0 ? '↑ 키를 누르고 있으면 앞으로 갑니다' : ''); }
+const play = createPlay({ S, C, ui, me, chapters, wear, shoot: () => { draw(); return canvas; } }); ui.play = play;
+function start() { play.reset(); S.score = 0; S.cards = []; ui.cards(S.cards); ui.hideEnding(); ui.title(false); enter(0); }
+function enter(i) { load(i); play.enter(i); S.mode = 'drive'; S.fade = 1; ui.say(chapters[i].intro); ui.hint(i === 0 ? '↑ 키를 누르고 있으면 앞으로 갑니다' : ''); }
 function record() { const ch = chapters[S.i]; if (!S.cards.includes(ch)) { S.cards.push(ch); S.score += C.score.connectNext; ui.cards(S.cards); } }
 
 async function meetBarrier() {
@@ -125,7 +127,7 @@ function step(dt) {
 
   S.yaw = turn(S.yaw, S.yawTo || 0, Math.min(1, dt * 5)); S.slope += (S.slopeTo - S.slope) * Math.min(1, dt * 7);
   bumps(dt, z0); me.position.set(S.x, S.y + Math.max(0, S.kick || 0) * 0.018, S.z); me.rotation.set(S.slope, S.yaw, 0, 'YXZ'); me.userData.animate(dt, S.speed, S.side, S.slope); pos.copy(me.position);
-  w?.update?.(dt, S.t, pos, options); updateCamera(dt);
+  S.world?.update?.(dt, S.t, pos, options, me); play.update(dt, S.t); updateCamera(dt); // 이 사이에 다음 장면으로 넘어갔을 수 있으니 w가 아니라 지금 장면을 움직인다
   if (S.mode !== 'title') tint(THREE.MathUtils.clamp((2 - (S.mode === 'view' ? C.barrierZ : S.z)) / 60, 0, 1) * C.drift);
   keyLight(dt); thin();
   const near = Math.min(1, dt * 2), inside = w?.indoorFrom !== undefined && S.z < w.indoorFrom, env = inside ? C.indoorEnv : C.time[S.i].env; scene.environmentIntensity += (env - scene.environmentIntensity) * near; hemi.intensity += ((inside ? C.indoorBounce : C.light.skyFill) - hemi.intensity) * near;
@@ -165,7 +167,7 @@ function bumps(dt, before) {
 }
 function updateCamera(dt, snap) {
   if (S.mode === 'view') { compare.camera(look); camera.lookAt(look); camPos.copy(camera.position); sky.dome.position.copy(camera.position); return; }
-  const c = C.camera, k = snap ? 1 : 1 - Math.exp(-dt * c.follow), moving = Math.abs(S.speed) / C.player.speed; S.camYaw = snap ? S.yaw : turn(S.camYaw, S.mode === 'cross' ? S.yaw * 0.72 : S.yaw * 0.25, 1 - Math.exp(-dt * 2.2));
+  const c = C.camera, k = snap ? 1 : 1 - Math.exp(-dt * c.follow), moving = Math.abs(S.speed) / C.player.speed; S.camYaw = snap ? S.yaw : turn(S.camYaw, (S.mode === 'cross' ? S.yaw * 0.72 : S.yaw * 0.25) + (S.world?.camSide?.() || 0), 1 - Math.exp(-dt * 2.2));
   const portrait = camera.aspect < 0.8 ? 1.25 : 1; let back = c.back * portrait, hx = S.x + Math.sin(S.camYaw) * back, hz = S.z + Math.cos(S.camYaw) * back, hy = S.y + c.height * portrait;
   const inX = 4.7; if (S.world?.indoorFrom !== undefined && S.z < S.world.indoorFrom) hx = THREE.MathUtils.clamp(hx, -inX, inX);
   S.aside = THREE.MathUtils.lerp(S.aside || 0, ui.asking ? 1 : 0, k * 0.6); const wide = camera.aspect > 1;
@@ -184,6 +186,8 @@ function updateCamera(dt, snap) {
 const map = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
 addEventListener('keydown', (e) => {
   if (document.querySelector('dialog[open]')) return;
+  if (!e.metaKey && !e.ctrlKey && !e.altKey && !e.repeat && S.mode === 'drive') { if (e.code === 'KeyE' || (e.code === 'Space' && !e.target.closest?.('button,input,a'))) { play.act(); e.preventDefault(); } }
+  if (e.code === 'KeyP' && !e.metaKey && !e.ctrlKey && !e.repeat) play.photo();
   if (e.code === 'KeyC' && !e.metaKey && !e.ctrlKey) compare.toggle();
   if (S.mode === 'view') { if (e.code === 'Escape') compare.close(); else if (compare.gallery && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) compare.go(S.i + (e.code === 'ArrowRight' ? 1 : -1)); return; }
   const k = map[e.code]; if (k && !document.querySelector('dialog[open]') && S.mode !== 'end' && S.mode !== 'title') { keys[k] = 1; e.preventDefault(); } });
@@ -209,7 +213,7 @@ function draw() {
 }
 
 // 점검용 통로: tools/check.mjs가 이 함수로 자동 플레이하고 화면을 찍는다.
-window.__game = { S, options, keys, ui, renderer, scene, camera, sun, me, chapters, start, enter, step, tune, draw, compare, post, mirror, hold: false };
+window.__game = { S, options, keys, ui, renderer, scene, camera, sun, me, chapters, start, enter, step, tune, draw, compare, play, post, mirror, hold: false };
 load(0); ui.cards(S.cards);
 const begin = document.getElementById('btnStart'); begin.disabled = document.getElementById('btnCompareAll').disabled = false; begin.textContent = '여행 시작하기';
 let last = performance.now();

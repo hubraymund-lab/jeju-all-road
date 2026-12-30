@@ -3,6 +3,7 @@ import { paint, surface, textPanel, rand, contact } from './materials.js';
 import { wetGround, hideInMirror } from './ground.js';
 
 export * from './life.js'; // 행인, 갈매기, 유아차
+export { booth, accessManager } from './booths.js'; // 축제 부스와 접근성 매니저
 export * from './jeju.js'; // 돌담, 나무, 돌하르방, 파라솔 같은 제주 소품
 
 const V = THREE.Vector3;
@@ -48,15 +49,6 @@ export function bench() {
   return group(contact(2.1, 0.9), box(1.7, 0.06, 0.45, w, 0, 0.45, 0), box(1.7, 0.36, 0.05, w, 0, 0.75, -0.22), box(0.06, 0.45, 0.4, m, -0.7, 0.22, 0), box(0.06, 0.45, 0.4, m, 0.7, 0.22, 0));
 }
 
-export function booth(title, color = 0xd9542f, w = 3) {
-  const cloth = paint(color, 0.9, { side: THREE.DoubleSide }), pole = paint(0xdfe0dc, 0.4), g = new THREE.Group();
-  for (const x of [-1, 1]) for (const z of [-1, 1]) g.add(cyl(0.03, 0.03, 2.3, pole, x * w / 2, 1.15, z * 1.1, 8));
-  const roof = mesh(new THREE.ConeGeometry(w * 0.76, 0.85, 4, 1, true), cloth, 0, 2.7, 0); roof.rotation.y = Math.PI / 4; roof.scale.z = 2.5 / w; g.add(roof);
-  const p = textPanel(title, { w, h: 0.4, bg: '#f4ead6', fg: '#3a2a20', size: 84 }); p.position.set(0, 2.12, 1.14); g.add(p);
-  g.add(box(w - 0.3, 0.72, 0.6, surface('wood', 2, 0.6), 0, 0.36, 0.75), contact(w + 0.3, 1.4, 0, 0.75));
-  for (let i = 0; i < 7; i++) g.add(mesh(new THREE.SphereGeometry(0.09, 10, 8), paint(0xee7d1f, 0.5), -w / 2 + 0.5 + i * (w - 1) / 6, 0.8, 0.75 + (rand() - 0.5) * 0.3));
-  return g;
-}
 export function cone() { return group(mesh(new THREE.ConeGeometry(0.16, 0.6, 14), paint(0xe8602c, 0.6), 0, 0.33, 0), cyl(0.105, 0.13, 0.1, paint(0xf6f4ef), 0, 0.33, 0), box(0.4, 0.04, 0.4, paint(0x2f3335), 0, 0.02, 0)); }
 
 export function building(w, h, d, color, { floors = 2, cols = 5 } = {}) {

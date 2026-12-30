@@ -1,7 +1,7 @@
 const $ = (id) => document.getElementById(id);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* 저장이 막힌 브라우저에서도 그대로 진행 */ } } };
 
-export const options = { slow: false, contrast: false, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, captions: true, ...store.get('jeju-options', {}) };
+export const options = { slow: false, contrast: false, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, captions: true, sound: true, ...store.get('jeju-options', {}) };
 
 export function cardHTML(ch) {
   const c = ch.card;
@@ -12,7 +12,7 @@ export function createUI({ chapters, onStart, onAgain, onOptions, onCompare }) {
   const caption = $('caption'), choice = $('choice'); let captionText = '', pick = null;
   $('route').innerHTML = chapters.map((c) => `<li><span hidden>${c.title}</span></li>`).join('');
 
-  const applyOptions = () => {
+  const applyOptions = () => { document.body.classList.toggle('calm', options.calm);
     document.body.classList.toggle('contrast', options.contrast);
     document.querySelectorAll('[data-opt]').forEach((i) => { i.checked = options[i.dataset.opt]; });
     caption.hidden = !captionText || !options.captions; store.set('jeju-options', options); onOptions?.(options);
@@ -30,7 +30,9 @@ export function createUI({ chapters, onStart, onAgain, onOptions, onCompare }) {
     const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (d) { e.preventDefault(); b[(b.indexOf(document.activeElement) + d + b.length) % b.length].focus(); }
   });
 
+  let play = null;
   const ui = {
+    set play(p) { play = p; },
     get paused() { return $('options').open || $('cards').open; },
     title(on) { $('title').hidden = !on; $('hud').hidden = $('pad').hidden = on; },
     chapter(i) {
@@ -60,7 +62,7 @@ export function createUI({ chapters, onStart, onAgain, onOptions, onCompare }) {
       $('hud').hidden = $('pad').hidden = true; ui.say(''); ui.hint(''); $('ending').hidden = false; $('ending').scrollTop = 0; ui.compare({});
       $('endScore').textContent = `여덟 곳을 모두 지났습니다. 오늘 이어진 길 ${score}%, 다음 사람을 위한 기록 ${list.length}장.`;
       $('endCards').innerHTML = list.length ? list.map(cardHTML).join('') : '<p>이번 여행에는 기록을 남기지 않았어요. 다시 여행하며 제안을 모아 볼 수 있습니다.</p>';
-      $('ending').querySelector('h1').focus({ preventScroll: true });
+      play?.ending(list.length); $('ending').querySelector('h1').focus({ preventScroll: true });
     },
     hideEnding() { $('ending').hidden = true; },
   };

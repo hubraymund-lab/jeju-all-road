@@ -55,6 +55,12 @@ export const CONFIG = {
   // 비가 막 그친 땅: reflect 비치는 세기, dark 젖은 곳의 어두움, mirrorSize 비친 그림의 크기(긴 쪽 픽셀), every 몇 장마다 새로 비출지
   wet: { reflect: 0.95, dark: 0.6, mirrorSize: 1100, every: 2 },
   bloom: { strength: 0.22, spread: 0.75, levels: 5, threshold: 1.05, cap: 1.4, samples: 4 },
+  // 놀이 요소. reach 감귤을 줍는 거리(m), see 미션 표시가 보이는 거리(m)
+  play: {
+    reach: 1.15, see: 26, toastSec: 4, stampSec: 2.6,
+    gauge: { period: 3.2, slow: 1.9, zone: 0.26, grow: 0.25 }, // 표시가 한 번 오가는 시간(초), 천천히 배율, 칸 너비, 놓칠 때 넓어지는 양
+    breath: 2.8, // 들숨과 날숨 하나의 길이(초)
+  },
   drift: 0.5,            // 한 챕터 안에서 다음 시간대 쪽으로 얼마나 저무나 (0~1)
   indoorEnv: 0.34,       // 실내에 들어갔을 때 남는 하늘빛
   indoorBounce: 0.7,     // 실내 벽과 바닥이 되비추는 빛

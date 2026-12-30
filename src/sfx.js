@@ -8,6 +8,7 @@ const PLAY = {
   stamp: () => { tone(150, 0, 0.16, 0.16, 'sine', 62); [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.16 + i * 0.09, 0.4, 0.05, 'triangle')); },
   again: () => tone(392, 0, 0.2, 0.045, 'sine', 349),
   shutter: () => { tone(1500, 0, 0.03, 0.04, 'square'); tone(900, 0.07, 0.04, 0.035, 'square'); },
+  splash: () => { const n = ctx.sampleRate * 0.7, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 2; const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); f.type = 'lowpass'; f.frequency.setValueAtTime(1800, ctx.currentTime); f.frequency.exponentialRampToValueAtTime(300, ctx.currentTime + 0.7); g.gain.value = 0.12; s.buffer = b; s.connect(f).connect(g).connect(ctx.destination); s.start(); },
   drum: () => tone(140, 0, 0.3, 0.2, 'sine', 58),
 };
 export function sfx(name, arg) {

@@ -25,13 +25,16 @@ function patch(shader) {
 uniform sampler2D gNoise, gMirror; uniform vec4 gPuddles[${MAX}]; uniform vec2 gShore; uniform mat4 gMatrix; uniform float gOn, gTime, gStrength, gDark; varying vec3 gPos; varying float gTop; float gWater = 0., gDamp = 0., gSea = 0.;
 #ifndef GROUND_DRY
 #define GROUND_DRY 0.
+#endif
+#ifndef GROUND_SEA
+#define GROUND_SEA 0.
 #endif`)
     .replace('#include <color_fragment>', `#include <color_fragment>
 { vec2 q = gPos.xz; float big = texture2D(gNoise, q * .021).r, small = texture2D(gNoise, q * .11).g; diffuseColor.rgb *= mix(.74, 1.2, big) * mix(.94, 1.06, small);
   float d = -9.; for (int i = 0; i < ${MAX}; i++) { vec4 p = gPuddles[i]; if (p.z > 0.) d = max(d, 1. - length((q - p.xy) / p.zw)); }
   d += (small - .5) * 1.1 + (texture2D(gNoise, q * .43).g - .5) * .22; gWater = smoothstep(.2, .25, d); gDamp = smoothstep(-.3, .2, d);
   float s = (gShore.x - q.y + (big - .5) * 7.) / (gShore.x - gShore.y); gDamp = max(gDamp, smoothstep(0., .45, s)); gWater = max(gWater, smoothstep(.4, 1., s) * .92);
-  float top = step(.5, gTop); gWater *= top; gDamp *= top; gSea = smoothstep(1., 2.8, s) * top; diffuseColor.rgb *= mix(1., gDark, gDamp) * mix(1., .3, gWater); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.03, .085, .1), gSea); }`)
+  float top = step(.5, gTop); gWater *= top; gDamp *= top; gSea = max(smoothstep(1., 2.8, s), GROUND_SEA) * top; gWater = max(gWater, step(.01, GROUND_SEA) * top * .92); diffuseColor.rgb *= mix(1., gDark, gDamp) * mix(1., .3, gWater); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.03, .085, .1), gSea); }`)
     .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n roughnessFactor = mix(roughnessFactor * mix(1., .62, gDamp), .07, gWater);')
     .replace('#include <clearcoat_normal_fragment_begin>', '#include <clearcoat_normal_fragment_begin>\n vec3 gUp = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz); normal = normalize(mix(normal, gUp, gWater * mix(.97, .6, gSea)));')
     .replace('#include <opaque_fragment>', `{ outgoingLight -= (reflectedLight.directSpecular + reflectedLight.indirectSpecular) * GROUND_DRY * (1. - gWater); float wet = max(gWater, gDamp * .3); if (wet * gOn > .01) {
@@ -41,9 +44,9 @@ uniform sampler2D gNoise, gMirror; uniform vec4 gPuddles[${MAX}]; uniform vec2 g
   outgoingLight = mix(outgoingLight, m * .96 + reflectedLight.directSpecular, wet * F * gStrength * gOn); } }
 #include <opaque_fragment>`);
 }
-/** 바닥판(또는 바다)에 젖은 땅 효과를 입힌다. dry는 마른 곳에서 햇빛 번쩍임을 덜어 내는 정도(0~1). */
-export function wetGround(mesh, dry = 0) {
-  const m = mesh.material; m.defines.GROUND_DRY = dry.toFixed(2);
+/** 바닥판(또는 바다)에 젖은 땅 효과를 입힌다. dry는 마른 곳에서 햇빛 번쩍임을 덜어 내는 정도(0~1), sea는 바닷물처럼 일렁이는 정도(0~1). */
+export function wetGround(mesh, dry = 0, sea = 0) {
+  const m = mesh.material; m.defines.GROUND_DRY = dry.toFixed(2); m.defines.GROUND_SEA = sea.toFixed(2);
   const before = m.onBeforeCompile, key = m.customProgramCacheKey();
   m.onBeforeCompile = (s, r) => { before.call(m, s, r); patch(s); }; m.customProgramCacheKey = () => key + ':ground'; return mesh;
 }

@@ -49,6 +49,7 @@ export function createUI({ chapters, onStart, onAgain, onOptions, onCompare }) {
     showEnding(v) { $('ending').hidden = !v; $('hud').hidden = v; },
     hint(text) { $('hint').textContent = text; $('hint').hidden = !text; },
     ask(text, items) {
+      ui.items = items.map(([k]) => k);
       $('choiceText').textContent = text; $('choiceList').innerHTML = items.map(([, label], i) => `<button type="button"><i>${i + 1}</i>${label}</button>`).join('');
       return new Promise((done) => { pick = (key) => { choice.close(); pick = null; done(key); }; [...$('choiceList').children].forEach((b, i) => { b.onpointerdown = () => { b.dataset.down = 1; }; b.onclick = (e) => { if (e.detail && !b.dataset.down) return; pick?.(items[i][0]); }; }); /* 앞으로 단추를 누르던 손가락을 떼는 것이 선택으로 이어지지 않게 */ choice.showModal(); $('choiceList').firstChild.focus(); });
     },

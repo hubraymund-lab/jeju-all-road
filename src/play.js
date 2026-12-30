@@ -34,6 +34,8 @@ export function createPlay({ S, C, ui, me, chapters, wear, shoot }) {
     },
     /** 핸드컨트롤: 당겨서 출발하고 밀어서 멈춘다. 시간 제한이 없다 */
     drive() { return mini('핸드컨트롤 연습', '발 대신 손으로 운전하는 차예요. 손잡이를 몸 쪽으로 당기면 달리고, 앞으로 밀면 멈춰요. 시간 제한이 없으니 천천히 해 보세요.', drivePractice); },
+    /** 실제 해변용 휠체어 사진 */
+    picture() { return mini('해변용 휠체어', '넓은 풍선 바퀴는 모래에 빠지지 않고, 주황 팔걸이는 부표가 되어 물에 떠요. 뒤에서 함께 미는 사람이 있으면 바다까지 들어갈 수 있어요.', (body) => { body.innerHTML = '<img class="real" src="assets/photo/beach-chair.jpg" alt="파란 줄무늬 천 의자에 노란 풍선 바퀴 세 개와 주황색 부표 팔걸이가 달린 해변용 휠체어 두 대"><p class="credit">실제 해변용 휠체어 사진</p>'; return {}; }, '닫기'); },
     /** 원이 커지면 들이쉬고 작아지면 내쉰다. 누를 것이 없다 */
     breathe() {
       return mini('숨 고르기', '원이 커질 때 들이쉬고, 작아질 때 내쉬어 보세요. 가만히 있어도 이어집니다.', (body, done, tell) => {
@@ -43,7 +45,8 @@ export function createPlay({ S, C, ui, me, chapters, wear, shoot }) {
       });
     },
   };
-  function mini(title, text, make) {
+  function mini(title, text, make, close = '그만하고 여행 계속하기') {
+    $('miniStop').textContent = close;
     const d = $('mini'); $('miniTitle').textContent = title; $('miniText').textContent = text; const msg = $('miniSay'); msg.textContent = ''; $('miniStop').hidden = false; S.mode = 'dialog'; S.speed = 0;
     return new Promise((ok) => { let over = false; const end = (v) => { if (over) return; over = true; game.stop?.(); d.oncancel = null; d.close(); S.mode = 'drive'; ok(v); }; const game = make($('miniBody'), end, (t) => { msg.textContent = t; }); const leave = () => end(!!game.won?.()); $('miniStop').onclick = leave; d.oncancel = (e) => { e.preventDefault(); leave(); }; d.showModal(); (game.focus || $('miniStop')).focus(); });
   }
@@ -69,12 +72,12 @@ export function createPlay({ S, C, ui, me, chapters, wear, shoot }) {
       const s = near; if (!s || busy || S.mode !== 'drive') return false; busy = true; $('act').hidden = true; const here = at, got = await s.run(ctx); busy = false; if (here !== at) return true; if (got) { if (!s.repeat) s.used = true; fill(); } return true;
     },
     photo() {
-      if (!['drive', 'cross', 'arrive', 'finale'].includes(S.mode) || !chapters[S.i]) return; const src = shoot(), c = document.createElement('canvas'), k = Math.min(1, 960 / src.width); c.width = Math.round(src.width * k); c.height = Math.round(src.height * k); c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+      if (!['drive', 'cross', 'arrive', 'finale', 'sea'].includes(S.mode) || !chapters[S.i]) return; const src = shoot(), c = document.createElement('canvas'), k = Math.min(1, 960 / src.width); c.width = Math.round(src.width * k); c.height = Math.round(src.height * k); c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
       photos.set(S.i, c.toDataURL('image/jpeg', 0.86)); sfx('shutter'); const p = $('snap'); p.querySelector('img').src = photos.get(S.i); p.querySelector('span').textContent = `${chapters[S.i].title} 사진을 남겼어요 (${photos.size}/8)`; p.hidden = false; clearTimeout(api.photo.t); api.photo.t = setTimeout(() => { p.hidden = true; }, P.toastSec * 1000);
-      if (m.photo !== undefined && at === S.i && S.z < m.photo && !stamps.has(at)) { spots.forEach((s) => { s.used = true; }); fill(); }
+      if (m.photo !== undefined && at === S.i && S.z < m.photo && !stamps.has(at)) { spots.forEach((s) => { if (!s.keep) s.used = true; }); fill(); }
     },
     update(dt, t) {
-      const on = S.world === world && ['drive', 'cross', 'dialog', 'arrive'].includes(S.mode); $('quest').hidden = !on; $('btnPhoto').hidden = !on; if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').hidden = true; } if (!on) { $('act').hidden = true; near = null; if (S.mode === 'view') $('toast').hidden = true; return; }
+      const on = S.world === world && ['drive', 'cross', 'dialog', 'arrive'].includes(S.mode); $('quest').hidden = !on; $('btnPhoto').hidden = !on; if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').hidden = true; } if (!on) { if (S.mode === 'sea' || S.mode === 'finale') spots.forEach((s) => { s.pin.visible = false; }); if (S.mode !== 'sea') $('act').hidden = true; else $('btnPhoto').hidden = false; near = null; if (S.mode === 'view') $('toast').hidden = true; return; }
       const p = me.position;
       for (const g of [...fruits]) { const u = g.userData.spin; if (!options.calm) { u.rotation.y = t * 1.6 + g.position.z; u.position.y = 0.72 + Math.sin(t * 2.2 + g.position.z) * 0.05; } if ((S.mode === 'drive' || S.mode === 'cross') && Math.hypot(g.position.x - p.x, g.position.z - p.z) < P.reach) { fruits.splice(fruits.indexOf(g), 1); leaving.push({ g, u: 0 }); fruit++; sfx('pick', 4 - fruits.length); draw(); const c = $('fruitCount').parentNode; c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); } }
       for (const l of [...leaving]) { l.u += dt / 0.45; l.g.position.y += dt * 2.4; l.g.scale.setScalar(Math.max(0.001, 1 - l.u)); if (l.u >= 1) { l.g.visible = false; leaving.splice(leaving.indexOf(l), 1); } }
@@ -93,5 +96,5 @@ export function createPlay({ S, C, ui, me, chapters, wear, shoot }) {
       $('tripSum').textContent = `감귤 ${fruit}/${total}개, 도장 ${stamps.size}/8개, 사진 ${photos.size}장`;
     },
   }));
-  $('act').onclick = () => api.act(); $('btnPhoto').onclick = () => api.photo(); return api;
+  $('act').onclick = () => (S.mode === 'sea' ? window.__game.sea.act() : api.act()); $('btnPhoto').onclick = () => api.photo(); return api;
 }

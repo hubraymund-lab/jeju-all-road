@@ -60,8 +60,16 @@ export const MISSIONS = [
     build(add, w) {
       const list = w.stalls.map((b) => { const s = Math.sign(b.position.x), z = b.position.z, n = b.userData.name; return { x: s * 4.3, z, r: 2.5, at: [s * 4.7, 3.25, z], label: `${n} 들르기`, run: (c) => { b.userData.greet(); c.toast(STAMP[n]); return true; } }; });
       list.push({ x: 2, z: -53.5, r: 1.9, at: [2.4, 1.7, -54.2], label: '북 장단 맞추기', run: (c) => c.gauge({ title: '북 장단 맞추기', text: '둥근 표시가 색칠한 칸에 올 때 북을 쳐 주세요. 놓칠 때마다 칸이 넓어져요.', button: '둥!', low: '덩', high: '덕', drum: true, say: ['덩!', '덩 덕!', '덩 덕 쿵덕! 모두가 손뼉을 칩니다.'] }) });
-      const d = K.group(K.mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.5, 26), paint(0xb9432b, 0.6), 0, 0.45, 0), K.cyl(0.285, 0.285, 0.52, paint(0xf0e4c8, 0.9), 0, 0.45, 0, 26), K.cyl(0.32, 0.32, 0.05, paint(0x2f3a3e), 0, 0.22, 0, 26), contact(0.8, 0.8)); add(K.at(d, 2.4, 0, -54.2)); return list;
+      const d = K.group(K.mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.5, 26), paint(0xb9432b, 0.6), 0, 0.45, 0), K.cyl(0.285, 0.285, 0.52, paint(0xf0e4c8, 0.9), 0, 0.45, 0, 26), K.cyl(0.32, 0.32, 0.05, paint(0x2f3a3e), 0, 0.22, 0, 26), contact(0.8, 0.8)); add(K.at(d, 2.4, 0, -54.2));
+      list.push({ x: -2.9, z: -44.4, r: 2.8, at: [-4.4, 3.1, -44.6], label: '무장애 서비스센터 들르기', repeat: true, ready: () => w.fixed.visible, async run(c) {
+        const a = await c.ask('“어서 오세요! 무엇이 필요하세요?” 접근성 매니저가 물어요.', [['push', '무대 앞까지 함께 가기'], ['check', '휠체어 충전하고 바퀴 점검하기'], ['guide', '큰 글자 안내도 받기'], ['bye', '둘러보기만 할게요']]);
+        if (a === 'push') w.escort(); if (a !== 'bye') sfx('ok'); c.toast({ push: '“밀어 드릴게요. 멈추고 싶으면 말씀하세요.”', check: '배터리를 채우고 바퀴에 공기도 넣었어요. 한결 가볍게 굴러가요!', guide: '큰 글자와 그림으로 된 안내도예요. 쉼터와 화장실 자리도 있어요.', bye: '“필요하면 언제든 오세요!”' }[a]); return false; } }); return list;
     } },
-  { title: '노을 사진 남기기', goal: '물가에서 노을을 사진에 담아요.', where: '모래밭 끝, 물가', need: 1, done: '오늘의 바다가 사진 한 장에 담겼어요.', photo: -44,
-    build: () => [{ x: 0, z: -51, r: 4.2, at: [0, 2.1, -54.5], label: '노을 사진 찍기', run: (c) => { c.photo(); return false; } }] },
+  { title: '바다에 둥실, 노을 사진', goal: '물가까지 가서 노을을 사진에 담아요. 바다에도 들어가 볼 수 있어요.', where: '모래밭 끝, 물가', need: 1, done: '오늘의 바다가 사진 한 장에 담겼어요.', photo: -44,
+    build: (add, w) => [{ x: 0, z: -50, r: 3.4, at: [0, 2.1, -54.5], label: '노을 사진 찍기', run: (c) => { c.photo(); return false; } },
+      { x: 2.8, z: -20.6, r: 2.1, at: [4.2, 2.05, -21.2], label: '해변용 휠체어 사진 보기', repeat: true, keep: true, async run(c) { await c.picture(); return false; } },
+      { x: 2.9, z: -40.2, r: 2.7, at: [4.4, 3, -40.5], label: '무장애 해변 서비스센터 들르기', repeat: true, keep: true, ready: () => w.fixed.visible, async run(c) {
+        const on = w.riding(), a = await c.ask('“어서 오세요! 무엇이 필요하세요?” 접근성 매니저가 물어요.', [on ? ['shade', '그늘에서 잠깐 쉬기'] : ['chair', '해변용 휠체어로 갈아타기'], ['photo', '해변용 휠체어 사진 보기'], ['info', '물놀이 안내 듣기'], ['bye', '둘러보기만 할게요']]);
+        if (a === 'photo') { await c.picture(); return false; } if (a === 'chair') { c.wear('beach', true); w.escort(); } if (a !== 'bye') sfx('ok');
+        c.toast({ chair: '매니저가 뒤에서 밀어 드려요. 이대로 물에도 들어갈 수 있어요!', shade: '줄무늬 그늘 아래에서 숨을 돌렸어요.', info: '구명조끼를 입고, 매니저와 함께, 허리 깊이까지만 들어가요.', bye: '“필요하면 언제든 오세요!”' }[a]); return false; } }] },
 ];

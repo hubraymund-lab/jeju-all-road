@@ -105,3 +105,10 @@ body.contrast #title,body.contrast #ending { background:rgba(0,0,0,.86); } body.
 @media (max-width:760px) { #hud { grid-template-columns:1fr auto; gap:8px; padding-inline:10px; } #route { grid-row:2; grid-column:1/-1; justify-self:center; padding:9px 14px; margin:0; } #route li+li { margin-left:24px; } #route li+li::before { width:18px; } .place span { display:none; } .tools { gap:6px; } #hud button { padding:7px 12px; } #title { background:linear-gradient(180deg,rgba(24,32,35,.2),rgba(24,32,35,.9) 45%); align-items:end; } #caption { font-size:17px; } .card dl { grid-template-columns:1fr; gap:0; } .card dd { margin-bottom:6px; } }
 @media print { html,body { overflow:visible; height:auto; background:#fff; color:#000; } #stage,#hud,#fade,#quest,#toast,#act,#snap,#trip,#stampPop,#caption,#compare,#pad,.row,#hint { display:none !important; } #ending { position:static; background:none; } #ending>div { padding:0; } .card { border:1px solid #888; } h1 { font-size:34px; } }
 body.calm #quest .pop,body.calm #stampPop { animation:none; }
+
+#snap.big { right:50%; bottom:auto; top:50%; transform:translate(50%,-50%) rotate(-1.2deg); width:min(640px,calc(100vw - 40px)) !important; padding:14px 14px 18px; font-size:18px; z-index:4; } body.calm #snap.big { transform:translate(50%,-50%); }
+#mini img.real { width:100%; max-height:46dvh; object-fit:contain; display:block; border-radius:10px; background:#e7e1d2; } #mini .credit { font-size:14px; margin:6px 0 0; opacity:.8; }
+#act:not([hidden])~#hint { bottom:182px; } #stampPop { z-index:5; }
+/* 노을 사진을 크게 볼 때 도장이 얼굴을 가리지 않게 사진 아래로 내린다 */
+body:has(#snap.big) #stampPop { top:auto; bottom:4%; left:50%; translate:-50% 0; width:150px; height:150px; font-size:15px; }
+@media (min-width:761px) and (max-width:1240px),(min-width:761px) and (pointer:coarse) { body:has(#compare:not([hidden]):not(.view)) #toast { top:150px; } }

@@ -11,6 +11,7 @@ import { SunLight } from 'three/addons/lights/SunLight.js';
 import { createUI, options } from './ui.js';
 import { createCompare } from './compare.js';
 import { createPlay } from './play.js';
+import { createSea } from './sea.js';
 
 await loadSurfaces();
 const canvas = document.getElementById('stage');
@@ -61,32 +62,36 @@ function tint(k, soft = true) {
   if (soft && Math.abs(k - S.dusk) < 0.004) return; S.dusk = k; const t = timeAt(S.i, k);
   sky.apply(t, false); S.sunColor.set(t.sun); S.sunPower = t.power; hemi.groundColor.copy(sky.haze).multiplyScalar(0.5);
 }
+/** 물속 빛: 위에서 내려오는 푸른 빛과 가까운 안개 */
+function under(on) { if (!!S.under === on) return; S.under = on; if (on) aim({ elev: 72, azim: 20 }); else relight(); }
+function dive() { const U = C.sea.under; scene.fog.color.set(U.fog); scene.fog.near = U.near; scene.fog.far = U.far; S.dusk = -1; sun.color.set(U.sun); sun.intensity = U.power; scene.environmentIntensity = U.env; hemi.color.set(0xbff4ee); hemi.groundColor.set(0x2c8f94); hemi.intensity = U.fill; }
 /** keep이면 지금 장면을 지우지 않고 치워만 둔다(전후 비교를 보고 돌아올 때 쓴다) */
 function load(i, keep) {
   if (S.world) { if (keep) scene.remove(S.world.root); else dispose(S.world.root); }
   reseed(1000 + i * 77); S.i = i; S.world = chapters[i].build(); const w = S.world; if (!w.openSea) w.root.add(oreums()); scene.add(w.root); mirror.set(w.wet); w.fixed.visible = w.help.visible = false; w.barrier.visible = true; S.solids = solids(w.root); w.casters = casters(w); thin(true); S.zoom = 1; S.kick = S.kickV = 0;
   Object.assign(S, { x: 0, z: 2, y: w.y0 || 0, yaw: 0, camYaw: 0, slope: 0, speed: 0, crossed: false, path: null, bump: 0 });
-  me.visible = true; for (const k of ['headphones', 'beach', 'shades', 'pushed', 'carry']) wear(k, false); me.userData.transfer(); S.skyReady = setTime(i); relight(); ui.chapter(i); updateCamera(1, true);
+  me.visible = true; for (const k of ['headphones', 'beach', 'shades', 'pushed', 'carry', 'vest', 'pose']) wear(k, false); me.userData.transfer(); S.skyReady = setTime(i); relight(); ui.chapter(i); updateCamera(1, true);
 }
-function relight() { aim(C.time[S.i]); S.indoor = false; S.dim = 0; keyLight(0); S.dim = 1; keyLight(0); S.dusk = -1; }
+function relight() { hemi.color.set(0xffffff); aim(C.time[S.i]); S.indoor = false; S.dim = 0; keyLight(0); S.dim = 1; keyLight(0); S.dusk = -1; }
 const compare = createCompare({ S, C, scene, camera, me, ui, chapters, load, dispose, mirror, setTime, relight, wear });
 const play = createPlay({ S, C, ui, me, chapters, wear, shoot: () => { draw(); return canvas; } }); ui.play = play;
+const sea = createSea({ S, C, ui, me, play, wear, keys, light: under, finish });
 function start() { play.reset(); S.score = 0; S.cards = []; ui.cards(S.cards); ui.hideEnding(); ui.title(false); enter(0); }
-function enter(i) { load(i); play.enter(i); S.mode = 'drive'; S.fade = 1; ui.say(chapters[i].intro); ui.hint(i === 0 ? '↑ 키를 누르고 있으면 앞으로 갑니다' : ''); }
+function enter(i) { sea.reset(); load(i); play.enter(i); S.mode = 'drive'; S.fade = 1; ui.say(chapters[i].intro); ui.hint(i === 0 ? '↑ 키를 누르고 있으면 앞으로 갑니다' : ''); }
 function record() { const ch = chapters[S.i]; if (!S.cards.includes(ch)) { S.cards.push(ch); S.score += C.score.connectNext; ui.cards(S.cards); } }
 
 async function meetBarrier() {
   S.mode = 'dialog'; S.speed = 0; ui.say(''); ui.hint(''); const b = chapters[S.i].barrier;
   const c = await ui.ask(b.text, [['detour', b.detour[0]], ['help', b.help[0]], ['record', b.record[0]]]);
   S.choice = c; const w = S.world; S.score += C.score.connectMe; ui.say(b[c][1]);
-  if (c === 'record') { record(); w.barrier.visible = false; w.fixed.visible = true; }
+  if (c === 'record') { record(); w.barrier.visible = false; w.fixed.visible = true; if (w.onRecord) play.toast('무장애 서비스센터가 생겼습니다!'); }
   if (c === 'help') { w.help.visible = true; if (w.onHelp) w.onHelp(); else if (!w.keepBarrier) w.barrier.visible = S.i === 7; }
   w.onCross?.(c); if (w.headphonesOn?.includes(c)) wear('headphones', true);
   S.path = [...w.paths[c]]; S.wait = 0; S.mode = 'cross';
 }
 async function crossed() {
   const w = S.world, ch = chapters[S.i]; S.crossed = true; S.path = null; S.speed = 0; if (!w.endAfterCross && w.yAfter !== undefined) S.y = w.yAfter;
-  if (S.choice !== 'record') { S.mode = 'dialog'; const a = await ui.ask('다음에 올 사람을 위해 이 길을 기록해 둘까요?', [['yes', '개선 제안으로 기록하기'], ['no', '그대로 여행하기']]); if (a === 'yes') record(); }
+  if (S.choice !== 'record') { S.mode = 'dialog'; const a = await ui.ask('다음에 올 사람을 위해 이 길을 기록해 둘까요?', [['yes', '개선 제안으로 기록하기'], ['no', '그대로 여행하기']]); if (a === 'yes') { record(); if (w.onRecord) { w.onRecord(); play.toast('기록한 길이 이어졌어요. 무장애 서비스센터가 생겼습니다!'); } } }
   if (S.speed === 0) ui.say(ch.after); S.outT = 0; S.mode = w.endAfterCross ? 'arrive' : 'drive';
 }
 function finish() {
@@ -115,10 +120,11 @@ function step(dt) {
     const [lo, hi] = w.bounds || [-P.halfWidth, P.halfWidth]; S.x = THREE.MathUtils.clamp(S.x, S.crossed && !w.bounds ? -P.halfWidth : lo, hi); S.z = Math.min(S.z, 4);
     S.yawTo = -side * 0.42 * Math.sign(S.speed || 1); if (S.speed > 0.5) ui.hint('');
     const gate = C.barrierZ + C.triggerDistance; if (!S.crossed && S.z <= gate) { S.z = gate; meetBarrier(); }
-    if (S.crossed && S.z <= (w.endZ || C.endZ)) finish();
+    if (S.crossed && w.sea && !S.swam && S.z <= C.sea.start) sea.shore(); else if (S.crossed && S.z <= (w.endZ || C.endZ)) finish();
   } else if (S.mode === 'cross') followPath(dt, k);
   else if (S.mode === 'arrive') { S.outT += dt; if (S.outT > 2.4) finish(); }
   else if (S.mode === 'finale') { S.outT += dt; S.speed *= 1 - Math.min(1, dt * 2); if (S.outT > 5.5) { S.mode = 'end'; ui.ending(S.cards, Math.round(S.score / chapters.length)); } }
+  else if (S.mode === 'sea') sea.update(dt);
   else if (S.mode === 'view') S.slopeTo = S.slopeAt;
   else S.speed *= 1 - Math.min(1, dt * 5);
   ui.compare({ view: S.mode === 'view', drive: S.mode === 'drive', on: compare.on, gallery: compare.gallery });
@@ -128,9 +134,10 @@ function step(dt) {
   S.yaw = turn(S.yaw, S.yawTo || 0, Math.min(1, dt * 5)); S.slope += (S.slopeTo - S.slope) * Math.min(1, dt * 7);
   bumps(dt, z0); me.position.set(S.x, S.y + Math.max(0, S.kick || 0) * 0.018, S.z); me.rotation.set(S.slope, S.yaw, 0, 'YXZ'); me.userData.animate(dt, S.speed, S.side, S.slope); pos.copy(me.position);
   S.world?.update?.(dt, S.t, pos, options, me); play.update(dt, S.t); updateCamera(dt); // 이 사이에 다음 장면으로 넘어갔을 수 있으니 w가 아니라 지금 장면을 움직인다
+  if (S.under) { dive(); return; }
   if (S.mode !== 'title') tint(THREE.MathUtils.clamp((2 - (S.mode === 'view' ? C.barrierZ : S.z)) / 60, 0, 1) * C.drift);
   keyLight(dt); thin();
-  const near = Math.min(1, dt * 2), inside = w?.indoorFrom !== undefined && S.z < w.indoorFrom, env = inside ? C.indoorEnv : C.time[S.i].env; scene.environmentIntensity += (env - scene.environmentIntensity) * near; hemi.intensity += ((inside ? C.indoorBounce : C.light.skyFill) - hemi.intensity) * near;
+  const near = Math.min(1, dt * 2), inside = w?.indoorFrom !== undefined && S.z < w.indoorFrom, env = inside ? C.indoorEnv : C.time[S.i].env; scene.environmentIntensity += (env - scene.environmentIntensity) * near; hemi.intensity += ((inside ? C.indoorBounce : C.light.skyFill + (S.glow || 0) * C.sea.glow) - hemi.intensity) * near;
 }
 // 멀리 있는 작은 물건의 그림자는 보이지 않는데도 그리는 시간의 절반을 쓴다. 가까워지면 켠다.
 const ball = new THREE.Sphere();
@@ -167,6 +174,7 @@ function bumps(dt, before) {
 }
 function updateCamera(dt, snap) {
   if (S.mode === 'view') { compare.camera(look); camera.lookAt(look); camPos.copy(camera.position); sky.dome.position.copy(camera.position); return; }
+  if (S.mode === 'sea' && sea.camera(camera.position, look, camera.aspect < 0.8 ? 1.35 : 1)) { if (ui.asking) { if (camera.aspect > 1) look.x += 1; else look.y -= 1.1; } camera.lookAt(look); camPos.copy(camera.position); S.zoom = 1; sky.dome.position.copy(camera.position); return; }
   const c = C.camera, k = snap ? 1 : 1 - Math.exp(-dt * c.follow), moving = Math.abs(S.speed) / C.player.speed; S.camYaw = snap ? S.yaw : turn(S.camYaw, (S.mode === 'cross' ? S.yaw * 0.72 : S.yaw * 0.25) + (S.world?.camSide?.() || 0), 1 - Math.exp(-dt * 2.2));
   const portrait = camera.aspect < 0.8 ? 1.25 : 1; let back = c.back * portrait, hx = S.x + Math.sin(S.camYaw) * back, hz = S.z + Math.cos(S.camYaw) * back, hy = S.y + c.height * portrait;
   const inX = 4.7; if (S.world?.indoorFrom !== undefined && S.z < S.world.indoorFrom) hx = THREE.MathUtils.clamp(hx, -inX, inX);
@@ -186,7 +194,7 @@ function updateCamera(dt, snap) {
 const map = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
 addEventListener('keydown', (e) => {
   if (document.querySelector('dialog[open]')) return;
-  if (!e.metaKey && !e.ctrlKey && !e.altKey && !e.repeat && S.mode === 'drive') { if (e.code === 'KeyE' || (e.code === 'Space' && !e.target.closest?.('button,input,a'))) { play.act(); e.preventDefault(); } }
+  if (!e.metaKey && !e.ctrlKey && !e.altKey && !e.repeat && (S.mode === 'drive' || S.mode === 'sea')) { if (e.code === 'KeyE' || (e.code === 'Space' && !e.target.closest?.('button,input,a'))) { if (S.mode === 'sea') sea.act(); else play.act(); e.preventDefault(); } }
   if (e.code === 'KeyP' && !e.metaKey && !e.ctrlKey && !e.repeat) play.photo();
   if (e.code === 'KeyC' && !e.metaKey && !e.ctrlKey) compare.toggle();
   if (S.mode === 'view') { if (e.code === 'Escape') compare.close(); else if (compare.gallery && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) compare.go(S.i + (e.code === 'ArrowRight' ? 1 : -1)); return; }
@@ -208,12 +216,12 @@ function tune(ms) {
 // 고대비 모드에서는 글자와 경계가 흐려지지 않게 빛 번짐을 끈다
 function draw() {
   const w = S.world, inside = w?.indoorFrom !== undefined && S.z < w.indoorFrom - 6; renderer.info.reset();
-  if (!inside) mirror.draw(w?.waterY?.(S.z) ?? 0, S.t, options.calm);
+  if (!inside && !S.under) mirror.draw(w?.waterY?.(S.z) ?? 0, S.t, options.calm);
   post.draw(!options.contrast);
 }
 
 // 점검용 통로: tools/check.mjs가 이 함수로 자동 플레이하고 화면을 찍는다.
-window.__game = { S, options, keys, ui, renderer, scene, camera, sun, me, chapters, start, enter, step, tune, draw, compare, play, post, mirror, hold: false };
+window.__game = { S, options, keys, ui, renderer, scene, camera, sun, me, chapters, start, enter, step, tune, draw, compare, play, sea, post, mirror, hold: false };
 load(0); ui.cards(S.cards);
 const begin = document.getElementById('btnStart'); begin.disabled = document.getElementById('btnCompareAll').disabled = false; begin.textContent = '여행 시작하기';
 let last = performance.now();

@@ -55,6 +55,14 @@ export const CONFIG = {
   // 비가 막 그친 땅: reflect 비치는 세기, dark 젖은 곳의 어두움, mirrorSize 비친 그림의 크기(긴 쪽 픽셀), every 몇 장마다 새로 비출지
   wet: { reflect: 0.95, dark: 0.6, mirrorSize: 1100, every: 2 },
   bloom: { strength: 0.22, spread: 0.75, levels: 5, threshold: 1.05, cap: 1.4, samples: 4 },
+  // 표선 바다 물놀이. start 물가에서 묻는 자리, deep 떠서 머무는 자리, depth 가장 깊은 곳(m), draft 휠체어가 잠기는 깊이, bob 물결에 까딱이는 정도, push 매니저가 미는 속도
+  sea: {
+    start: -53.4, deep: -65, depth: 0.95, draft: 0.56, bob: 0.03, push: 1.7,
+    snorkel: { speed: 1.5, fast: 2.6, look: 0.75, side: 1.5 },                                        // 헤엄 속도(m/s), 바다 친구 앞에서는 look으로 느려진다
+    surf: { from: -80, to: -60, speed: 2.4, side: 2.4, height: 0.95, wait: 3.2, reach: 1.15 },        // 파도를 타는 구간, 속도, 파도 높이(m), 첫 파도까지 기다리는 시간(초)
+    photo: { z: -53.2, yaw: 2.86, sec: 3.6 },                                                       // 노을 사진을 찍는 자리와 방향, 찍은 사진을 크게 보여 주는 시간(초)
+    under: { fog: 0x1c8296, near: 3, far: 24, sun: 0xd8fff0, power: 2.4, env: 0.3, fill: 1.5 }, glow: 1.3, // 물속 빛, 노을 사진에서 얼굴을 밝혀 주는 빛
+  },
   // 놀이 요소. reach 감귤을 줍는 거리(m), see 미션 표시가 보이는 거리(m)
   play: {
     reach: 1.15, see: 26, toastSec: 4, stampSec: 2.6,

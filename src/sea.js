@@ -5,6 +5,7 @@ import { AREA, floorAt } from './world/reef.js';
 // 표선 바다 물놀이: 물가 → 해변용 휠체어로 물에 뜨기 → 스노클링·서핑 고르기 → 노을 사진.
 // 시간 제한도 실패도 없다. 어느 것이든 건너뛸 수 있고 점수에 영향을 주지 않는다.
 const $ = (id) => document.getElementById(id), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), DEEP = -40;
+const UP = () => (document.body.classList.contains('phone') ? '앞으로' : '↑'); // 폰에는 ↑ 단추 대신 '앞으로' 단추가 있다
 export function createSea({ S, C, ui, me, play, wear, keys, light, finish }) {
   const A = C.sea; let task = null, view = null, afloat = false, quit = false, canQuit = false, big = 0, did = new Set(); const at = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, side: 0, v: 0, spin: 0 }, eye = { x: 0, y: 0, z: 0, yaw: 0 }; let trick = null;
   /** fn(dt, 지난 시간)이 true를 돌려줄 때까지 매 장면 부른다 */
@@ -44,7 +45,7 @@ export function createSea({ S, C, ui, me, play, wear, keys, light, finish }) {
 
   async function snorkel() {
     const w = W(), M = w.manager, N = A.snorkel; ui.say('');
-    if (!(await play.card({ title: '스노클링: 바닷속 정원 산책', text: '물안경과 숨대롱을 쓰고 표선 바닷속을 마음대로 헤엄쳐요. 접근성 매니저가 곁에서 함께 헤엄치니 안심하세요. 시간 제한은 없어요.', how: [['← →', '몸을 돌려 가고 싶은 쪽을 봐요.'], ['↑', '누르고 있으면 앞으로 헤엄쳐요.'], ['↓', '누르고 있으면 아래로 내려가요. 손을 떼면 저절로 천천히 떠올라요.'], ['반짝이', '노란 반짝이가 있는 쪽에 바다 친구가 있어요. 가까이 가면 인사해 줘요. 모두 여덟 친구예요.'], ['덤', `바닥의 쓰레기 여섯 개를 모두 주우면 바다가 감귤 ${N.prize}개를 선물해요.`]], ok: '바닷속으로 들어가기', close: '다른 것 고르기' }))) return;
+    if (!(await play.card({ title: '스노클링: 바닷속 정원 산책', text: '물안경과 숨대롱을 쓰고 표선 바닷속을 마음대로 헤엄쳐요. 접근성 매니저가 곁에서 함께 헤엄치니 안심하세요. 시간 제한은 없어요.', how: [['← →', '몸을 돌려 가고 싶은 쪽을 봐요.'], [UP(), '누르고 있으면 앞으로 헤엄쳐요.'], ['↓', '누르고 있으면 아래로 내려가요. 손을 떼면 저절로 천천히 떠올라요.'], ['반짝이', '노란 반짝이가 있는 쪽에 바다 친구가 있어요. 가까이 가면 인사해 줘요. 모두 여덟 친구예요.'], ['덤', `바닥의 쓰레기 여섯 개를 모두 주우면 바다가 감귤 ${N.prize}개를 선물해요.`]], ok: '바닷속으로 들어가기', close: '다른 것 고르기' }))) return;
     let met = 0, got = 0, gasp = 0, tip = 0, all = false, far = 0; const fresh = !did.has('snorkel');
     await cut(() => { view = 'snorkel'; afloat = false; w.reef ??= w.makeReef(); w.reef.root.visible = true; if (w.reef.friends.every((f) => f.met)) w.reef.friends.forEach((f) => { f.met = false; }); me.visible = M.visible = false; Object.assign(at, { x: 0, y: -0.3, z: 2.5, yaw: 0, pitch: 0, side: 0, v: 0 }); Object.assign(eye, { x: 0, y: -0.9, z: 7, yaw: 0 }); light(true); sit(); panel('바닷속 산책', '← → 돌기 · ↑ 헤엄치기 · ↓ 내려가기'); w.star ??= w.glints[25]; w.star.visible = true; });
     const R = w.reef; met = R.friends.filter((f) => f.met).length; got = R.trash.filter((q) => q.got).length; $('seaList').innerHTML = R.friends.map((f) => `<li class="${f.met ? 'on' : ''}">${f.name}</li>`).join('');
@@ -72,7 +73,7 @@ export function createSea({ S, C, ui, me, play, wear, keys, light, finish }) {
 
   async function surf() {
     const U = A.surf, first = !did.has('surf'); ui.say('');
-    if (first && !(await play.card({ title: '적응형 서핑: 파도 타기', text: '넓고 폭신한 보드에 엎드려 타요. 뒤에서는 매니저가 파도에 맞춰 밀어 주고, 물가에서는 리턴 매니저가 보드를 받아 줘요. 넘어지지 않으니 마음껏 움직여 보세요.', how: [['← →', '몸을 기울이면 보드가 그쪽으로 미끄러져요.'], ['↑ ↓', '무게를 앞에 실으면 파도 앞으로 빠르게, 뒤에 실으면 파도 위로 올라가요.'], ['윤슬', '반짝이는 윤슬을 따라가며 주워요. 이어서 주우면 연속 점수가 붙어요.'], ['E 또는 스페이스', '단추를 누르면 보드가 빙글 한 바퀴! 파도 위 어디서든 할 수 있어요.'], ['끝', '물가에 다다르면 리턴 매니저가 두 손으로 보드를 잡아 세워 줘요.']], ok: '보드에 엎드리기', close: '다른 것 고르기' }))) return;
+    if (first && !(await play.card({ title: '적응형 서핑: 파도 타기', text: '넓고 폭신한 보드에 엎드려 타요. 뒤에서는 매니저가 파도에 맞춰 밀어 주고, 물가에서는 리턴 매니저가 보드를 받아 줘요. 넘어지지 않으니 마음껏 움직여 보세요.', how: [['← →', '몸을 기울이면 보드가 그쪽으로 미끄러져요.'], [`${UP()} ↓`, '무게를 앞에 실으면 파도 앞으로 빠르게, 뒤에 실으면 파도 위로 올라가요.'], ['윤슬', '반짝이는 윤슬을 따라가며 주워요. 이어서 주우면 연속 점수가 붙어요.'], ['E 또는 스페이스', '단추를 누르면 보드가 빙글 한 바퀴! 파도 위 어디서든 할 수 있어요.'], ['끝', '물가에 다다르면 리턴 매니저가 두 손으로 보드를 잡아 세워 줘요.']], ok: '보드에 엎드리기', close: '다른 것 고르기' }))) return;
     for (let kind = 'calm'; ;) {
       if (first || kind) kind = await ui.ask('어떤 파도를 탈까요?', [['calm', '잔잔한 파도: 천천히 연습하기'], ['big', '신나는 파도: 높고 빠르게'], ['no', '이제 그만 타기']]); if (kind === 'no') break; if ((await ride(kind)) === 'quit') break;
     }

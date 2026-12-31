@@ -18,6 +18,8 @@ function marker() {
   const g = new THREE.Group(), pin = new THREE.Mesh(once('pinGeo', () => new THREE.OctahedronGeometry(0.15).scale(0.8, 1.25, 0.8)), once('pinMat', () => new THREE.MeshBasicMaterial({ color: 0xffd23f, fog: false }))), rim = new THREE.Mesh(once('pinRim', () => new THREE.OctahedronGeometry(0.19).scale(0.8, 1.25, 0.8)), once('pinRimMat', () => new THREE.MeshBasicMaterial({ color: 0x20282b, side: THREE.BackSide, fog: false }))); g.add(pin, rim); return g;
 }
 
+/** 폰에는 없는 글쇠 이름을 화면 단추 이름으로 바꾸고, 키보드 설명은 뺀다 */
+const touchWords = (how) => (document.body.classList.contains('phone') ? how.filter(([k]) => k !== '키보드').map(([k, t]) => [{ E: '단추', Esc: '나가기', '1 2 3': '고르기', 화살표: '자리', 엔터: '놓기' }[k] || k, t]) : how);
 export function createPlay({ S, C, ui, me, chapters, wear, shoot }) {
   const P = C.play, api = {}, total = FRUIT.flat().length; const won = new Set(); let fruit = 0, picked = 0, stamps = new Set(), photos = new Map(), spots = [], fruits = [], pins = [], count = 0, near = null, busy = false, m = null, at = -1, world = null, toastT = 0, leaving = [];
   const ctx = {
@@ -54,7 +56,7 @@ export function createPlay({ S, C, ui, me, chapters, wear, shoot }) {
   }
   /** 하는 방법 카드. how = [[누를 것, 설명], …]. 시작하면 true */
   function card({ title, text, how, ok = '시작하기', close = '그만두기', art = '' }) {
-    return mini(title, text, (body, done) => { body.innerHTML = `${art}<h3 class="howto">이렇게 해요</h3><ol class="howto">${how.map(([k, t]) => `<li>${k ? `<kbd>${k}</kbd>` : ''}<span>${t}</span></li>`).join('')}</ol><button type="button" class="primary big">${ok}</button>`; const b = body.querySelector('button'); b.onclick = () => done(true); return { focus: b }; }, close);
+    return mini(title, text, (body, done) => { body.innerHTML = `${art}<h3 class="howto">이렇게 해요</h3><ol class="howto">${touchWords(how).map(([k, t]) => `<li>${k ? `<kbd>${k}</kbd>` : ''}<span>${t}</span></li>`).join('')}</ol><button type="button" class="primary big">${ok}</button>`; const b = body.querySelector('button'); b.onclick = () => done(true); return { focus: b }; }, close);
   }
   /** 놀이 한 판: 하는 방법 → 감귤 내기 → 놀이 → 부품. 감귤이 모자라면 이웃이 나눠 준다 */
   async function game(id) {
@@ -70,7 +72,7 @@ export function createPlay({ S, C, ui, me, chapters, wear, shoot }) {
     const all = stamps.has(at); $('quest').classList.toggle('done', all); $('questTitle').textContent = m.title; $('questGoal').textContent = all ? `완료! ${m.done}` : goal(); $('questWhere').textContent = all ? '' : m.where; $('questCount').textContent = `${Math.min(count, m.need)}/${m.need}`;
     $('fruitCount').textContent = fruit; $('stampCount').textContent = stamps.size;
   }
-  function fill() { count++; if (count >= m.need && !stamps.has(at)) { stamps.add(at); sfx('stamp'); if (!parts.full) { parts.gain(); setTimeout(() => api.toast('부품을 하나 받았어요! ‘부품 달기’를 누르면 휠체어가 좋아져요.'), 2600); } $('stampPop').textContent = m.title; $('stampPop').hidden = false; clearTimeout(fill.t); fill.t = setTimeout(() => { $('stampPop').hidden = true; }, P.stampSec * 1000); } else sfx('ok'); draw(); }
+  function fill() { count++; if (count >= m.need && !stamps.has(at)) { stamps.add(at); sfx('stamp'); if (!parts.full) { parts.gain(); setTimeout(() => api.toast('부품을 하나 받았어요! ' + (document.body.classList.contains('phone') ? '메뉴에서 ' : '') + '‘부품 달기’를 누르면 휠체어가 좋아져요.'), 2600); } $('stampPop').textContent = m.title; $('stampPop').hidden = false; clearTimeout(fill.t); fill.t = setTimeout(() => { $('stampPop').hidden = true; }, P.stampSec * 1000); } else sfx('ok'); draw(); }
 
   const parts = createParts({ C, play: api });
   Object.defineProperties(api, Object.getOwnPropertyDescriptors({

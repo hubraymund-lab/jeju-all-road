@@ -13,7 +13,7 @@ export function createRide({ S, C, ui, me, play, keys, camera, load, finish }) {
   const star = (k) => { if (r.stars.has(k)) return; r.stars.add(k); sfx('stamp'); play.toast(`별 하나! ${RIDE_STARS.find((q) => q[0] === k)[2]}`); }, feed = (v) => { const was = r.meter; r.meter = Math.min(1, r.meter + v); if (was < 1 && r.meter >= 1) { pop('터보 준비!'); sfx('ok'); } };
   const rank = () => 1 + w.rivals.filter((q) => q.d > r.d).length, label = () => (r.phase !== 'run' ? '' : r.meter >= 1 ? '터보!' : touch ? '꾹 당기기' : '당기기');
   const goal = () => {
-    const n = r.n, q = R.need, d = r.d; if (d < 60) return `${GO} 누르고 있으면 손잡이를 당겨 빨라져요. ← →로 움직여요.`; if (r.meter >= 1) return '터보가 가득 찼어요! 노란 단추(스페이스)를 눌러요.'; if (r.near) return '앞차 바로 뒤예요. 바람을 타면 터보가 빨리 차요!';
+    const n = r.n, q = R.need, d = r.d; if (d < 60) return `${GO} 누르고 있으면 손잡이를 당겨 빨라져요. ← →로 움직여요.`; if (r.meter >= 1) return '터보가 가득 찼어요! 노란 단추를 눌러요.'; if (r.near) return '앞차 바로 뒤예요. 바람을 타면 터보가 빨리 차요!';
     if ((d > 520 && d < 575) || (d > 1115 && d < 1170)) return '점프대가 보여요! 가운데로 달리면 하늘의 감귤을 주워요.'; if (d > 735 && d < 975) return '나뭇가지가 하늘을 덮은 길이에요.'; if (d > R.len - 130) return '결승선이 코앞이에요!'; return `감귤 ${n.fruit}/${q.fruit} · 앞지르기 ${Math.min(n.pass, q.pass)}/${q.pass} · 터보 ${Math.min(n.turbo, q.turbo)}/${q.turbo}`;
   };
   function hud() {

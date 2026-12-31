@@ -19,6 +19,7 @@ import { createGear } from './gear.js';
 import { createShow } from './show.js';
 import { createRace } from './race.js';
 import { createRide } from './ride.js';
+import { createPhone } from './phone.js';
 
 await Promise.all([loadSurfaces(), loadPeople()]);
 const canvas = document.getElementById('stage');
@@ -92,6 +93,7 @@ const sea = createSea({ S, C, ui, me, play, wear, keys, light: under, finish });
 const show = createShow({ S, C, ui, me, play });
 const race = createRace({ S, C, ui, me, play, gear, wear, keys, camera, finish, mirror });
 const ride = createRide({ S, C, ui, me, play, keys, camera, load, finish });
+const phone = createPhone({ S, C, ui, options });
 function start() { S.rideWon = false; play.reset(); gear.reset(); S.score = 0; S.cards = []; ui.cards(S.cards); ui.hideEnding(); ui.title(false); enter(0); }
 function enter(i) { show.reset(); sea.reset(); race.reset(); ride.reset(); load(i); if (S.world.startZ) { S.z = S.world.startZ; updateCamera(1, true); } S.near = 0; play.enter(i); S.mode = 'drive'; S.fade = 1; ui.say(chapters[i].intro); ui.hint(i === 0 ? '↑ 키를 누르고 있으면 앞으로 갑니다' : ''); }
 function record() { const ch = chapters[S.i]; if (!S.cards.includes(ch)) { S.cards.push(ch); S.score += C.score.connectNext; ui.cards(S.cards); } }
@@ -152,7 +154,7 @@ function step(dt) {
   else S.speed *= 1 - Math.min(1, dt * 5);
   ui.compare({ view: S.mode === 'view', drive: S.mode === 'drive', on: compare.on, gallery: compare.gallery });
   if (S.mode === 'out') { S.fade += dt * 1.6; if (S.fade >= 1) enter(S.i + 1); } else S.fade = Math.max(0, S.fade - dt * 1.3);
-  ui.fade(Math.min(1, S.fade));
+  ui.fade(Math.min(1, S.fade)); document.body.dataset.mode = S.mode; phone.update(dt, keys);
 
   S.yaw = turn(S.yaw, S.yawTo || 0, Math.min(1, dt * 5)); S.slope += (S.slopeTo - S.slope) * Math.min(1, dt * 7);
   bumps(dt, z0); me.position.set(S.x, S.y + Math.max(0, S.kick || 0) * 0.018, S.z); me.rotation.set(S.slope, S.yaw, 0, 'YXZ'); me.userData.animate(dt, S.speed, S.side, S.slope); pos.copy(me.position);

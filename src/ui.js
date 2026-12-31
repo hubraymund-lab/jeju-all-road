@@ -22,6 +22,9 @@ export function createUI({ chapters, onStart, onAgain, onOptions, onCompare }) {
   $('btnOptions').onclick = $('btnTitleOptions').onclick = () => $('options').showModal();
   $('btnStart').onclick = () => onStart(); $('btnAgain').onclick = () => onAgain(); $('btnPrint').onclick = () => print();
   document.querySelectorAll('[data-compare]').forEach((b) => b.addEventListener('click', () => onCompare(b.dataset.compare)));
+  // '앞으로'를 누르고 있는 사이에 창이 뜨면, 손가락을 떼는 것이 창의 단추를 누른 것으로 이어지지 않게 한다
+  let pressed = null; addEventListener('pointerdown', (e) => { pressed = e.target; }, true);
+  addEventListener('click', (e) => { const d = e.target.closest?.('dialog'); if (d && e.detail && !d.contains(pressed)) { e.stopPropagation(); e.preventDefault(); } }, true);
   let bar = '';
   choice.addEventListener('cancel', (e) => e.preventDefault());
   choice.addEventListener('keydown', (e) => {
@@ -33,7 +36,7 @@ export function createUI({ chapters, onStart, onAgain, onOptions, onCompare }) {
   let play = null;
   const ui = {
     set play(p) { play = p; },
-    get paused() { return $('options').open || $('cards').open; },
+    get paused() { return $('options').open || $('cards').open || $('menu').open; },
     title(on) { $('title').hidden = !on; $('hud').hidden = $('pad').hidden = on; },
     chapter(i) {
       $('chapterTitle').textContent = `${i + 1}. ${chapters[i].title}`; $('chapterPlace').textContent = chapters[i].place;

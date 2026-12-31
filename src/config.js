@@ -94,6 +94,8 @@ export const CONFIG = {
   // jump 뛰어오르는 힘, fall 떨어지는 빠르기, gain 터보가 차는 양(1이면 가득), need 별을 받는 횟수
   ride: { len: 1400, speed: 19, pull: 26, push: 10, turbo: [12, 2.6], pad: [8, 1.5], side: 7.5, lane: 5, curve: 0.2, jump: 6.4, fall: 11, gain: { fruit: 0.1, draft: 0.22, pass: 0.2, hold: 0.012 }, need: { fruit: 20, turbo: 3, jump: 2, pass: 3, draft: 3 }, fruitEach: 1, starBonus: 1 },
   // 놀이 요소. reach 감귤을 줍는 거리(m), see 미션 표시가 보이는 거리(m)
+  // 폰 전용 화면: 짧은 쪽이 이 폭(px)보다 작고 손가락으로 쓰면 켠다. 자막은 read + 글자 수 × readChar초 뒤에 걷히고, 미션은 mission초 동안 펼친다('천천히'는 1.7배)
+  phone: { under: 600, read: 2.6, readChar: 0.1, mission: 6 },
   play: {
     reach: 1.15, see: 26, toastSec: 4, stampSec: 2.6,
     gauge: { period: 4.4, slow: 1.9, zone: 0.4, grow: 0.25 }, // 표시가 한 번 오가는 시간(초), 천천히 배율, 칸 너비, 놓칠 때 넓어지는 양

@@ -1,0 +1,90 @@
+/* 폰 전용 화면: 게임이 주인공이다. 위 한 줄, 한 줄 미션, 아래 단추만 남기고 가운데는 비운다.
+   phone.js가 손가락으로 쓰는 작은 화면에서 body.phone(가로로 눕히면 .land도)을 붙인다. */
+#btnMenu,#questMore,.on-phone { display:none; }
+body.phone { --in:max(10px,env(safe-area-inset-left)); --low:max(12px,env(safe-area-inset-bottom)); --top:max(6px,env(safe-area-inset-top)); --soft:rgba(24,32,35,.62); font-size:16px; }
+body.phone .on-pc,body.phone kbd.key { display:none; } body.phone .on-phone { display:block; }
+
+/* 위 한 줄: 여행 경로는 맨 위 가는 선, 그 아래 장면 이름·사진·메뉴 */
+body.phone #hud { display:flex; align-items:center; gap:6px; padding:calc(var(--top) + 9px) var(--in) 0; }
+body.phone #route { position:absolute; top:var(--top); left:var(--in); right:var(--in); justify-self:stretch; margin:0; padding:0; background:none; border:0; gap:4px; }
+body.phone #route li { flex:1; width:auto; height:4px; margin:0; border:0; border-radius:4px; background:rgba(247,242,231,.42); box-shadow:0 0 2px rgba(0,0,0,.4); } body.phone #route li::before { display:none; } body.phone #route li.done { background:#ff8a3c; } body.phone #route li.now { background:#fff; }
+body.phone .place { flex:0 1 auto; min-width:0; margin-right:auto; padding:6px 12px; background:var(--soft); } body.phone .place b { font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } body.phone .place span { display:none; }
+body.phone .tools { flex:none; gap:6px; } body.phone #btnCards,body.phone #btnOptions { display:none; } body.phone #btnMenu { display:block; }
+body.phone #hud button { position:relative; min-height:36px; padding:4px 13px; font-size:15px; background:var(--soft); } body.phone #hud button::after { content:""; position:absolute; inset:-5px -3px; }
+
+/* 미션: 평소에는 한 줄, 누르면 펼친다 */
+body.phone #quest { top:calc(var(--top) + 52px); left:var(--in); width:max-content; max-width:calc(100vw - 2*var(--in)); padding:4px 11px; display:flex; align-items:center; gap:10px; background:var(--soft); border-left-width:4px; font-size:15px; }
+body.phone #quest .head { font-size:14.5px; min-width:0; } body.phone #questGoal,body.phone #questWhere,body.phone #quest .seal { display:none; } body.phone #quest .got { margin:0; padding:0; border:0; flex:none; } body.phone #quest .fruit { font-size:0; } body.phone #quest .got b { font-size:15px; }
+body.phone #questMore { display:block; position:absolute; inset:-5px 0; min-height:0; padding:0; background:none; border:0; }
+body.phone #btnPart { display:none; } body.phone #hud:has(~#quest #btnPart:not([hidden])) #btnMenu::before { content:""; position:absolute; right:-3px; top:-3px; width:12px; height:12px; border-radius:50%; background:#ffd23f; border:2px solid #20282b; } /* 달 수 있는 부품이 있으면 메뉴에 노란 점 */
+body.phone #quest.open { display:block; width:min(330px,calc(100vw - 2*var(--in))); padding:8px 13px 10px; background:var(--panel); } body.phone #quest.open #questGoal { display:block; } body.phone #quest.open .got { display:none; }
+
+/* 안내: 자막은 아래 단추 바로 위에 낮게, 읽고 나면 걷힌다 */
+body.phone #caption { bottom:calc(var(--low) + 68px); max-width:calc(100vw - 2*var(--in)); padding:7px 14px; font-size:16px; line-height:1.45; background:var(--soft); transition:opacity .4s; }
+body.phone.hush #caption:not(.finale):not(.view) { opacity:0; visibility:hidden; transition:opacity .4s,visibility 0s .4s; } body.phone.calm #caption { transition:none !important; }
+body.phone #caption.finale { background:none; font-size:30px; bottom:56%; } body.phone #caption.view { bottom:calc(var(--low) + 122px); background:var(--panel); }
+body.phone:has(#act:not([hidden])) #caption:not(.finale):not(.view) { bottom:calc(var(--low) + 124px); }
+body.phone #toast { top:calc(var(--top) + 92px); bottom:auto; width:max-content; max-width:calc(100vw - 2*var(--in)); padding:6px 14px; font-size:15px; line-height:1.45; }
+body.phone #act { bottom:calc(var(--low) + 68px); min-height:48px; padding:6px 20px; font-size:17px; }
+body.phone #stampPop { left:auto; right:14px; top:calc(var(--top) + 154px); translate:none; width:124px; height:124px; font-size:15px; padding:10px; border-width:7px; } body.phone #stampPop::after { font-size:13px; margin-top:2px; }
+body.phone #snap:not(.big) { top:calc(var(--top) + 100px); right:var(--in); bottom:auto !important; width:104px !important; }
+
+body.phone:has(#snap.big) #pad { visibility:hidden; }
+
+/* 아래 단추: 둥글고 비치게 */
+body.phone #pad:not([hidden]) { inset:auto var(--in) var(--low); gap:8px; }
+body.phone #pad button { width:60px; height:58px; min-height:0; padding:0; border-radius:18px; background:var(--soft); font-size:22px; } body.phone #pad .go { width:104px; font-size:18px; background:rgba(180,80,15,.9); } body.phone #pad button:active { background:#f7f2e7; color:#20282b; }
+body.phone.first #pad .go { line-height:1.15; } body.phone.first #pad .go::after { content:"꾹 누르기"; display:block; font-size:12.5px; margin-top:3px; }
+
+/* 달리기: 장면 이름 자리에 순위와 별을, 단추 바로 위에 터보 막대를 둔다 */
+body.phone:has(#race:not([hidden])) .place,body.phone:has(#sea:not([hidden])) .place { visibility:hidden; }
+body.phone #race { top:calc(var(--top) + 9px); left:var(--in); width:calc(100vw - 2*var(--in) - 128px); padding:5px 10px 7px; background:var(--soft); border-left-width:4px; font-size:14px; }
+body.phone #race .head { font-size:14px; white-space:nowrap; } body.phone[data-mode=race] #raceTitle { display:none; } body.phone #raceBar { height:5px; margin:5px 0 7px; } body.phone #raceBar i::after { width:12px; height:12px; border-width:3px; }
+body.phone #raceStars { margin:0; gap:3px; } body.phone #raceStars li { height:18px; line-height:18px; font-size:11.5px; border-radius:5px; white-space:nowrap; overflow:hidden; }
+body.phone #raceGoal { position:fixed; top:calc(var(--top) + 86px); left:var(--in); right:var(--in); font-size:15px; font-weight:700; text-align:center; text-wrap:balance; text-shadow:0 0 4px #141b1d,0 0 9px #141b1d,0 1px 2px #141b1d; }
+body.phone #race .wind { position:fixed; right:var(--in); bottom:calc(var(--low) + 78px); width:124px; padding:3px 9px; border-radius:99px; background:var(--soft); font-size:12.5px; gap:7px; }
+body.phone:has(#race:not([hidden])) #act { left:auto; right:var(--in); bottom:var(--low); transform:none; width:124px; min-height:70px; padding:4px; justify-content:center; font-size:19px; }
+body.phone:has(#race:not([hidden])) #toast { top:calc(var(--top) + 114px); } body.phone #racePop { top:35%; font-size:30px; } body.phone:has(#race:not([hidden])) #caption:not(.finale):not(.view) { bottom:calc(var(--low) + 110px); }
+
+/* 물놀이와 공연: 같은 자리에 이름과 센 것만 */
+body.phone #sea { top:calc(var(--top) + 9px); left:var(--in); width:calc(100vw - 2*var(--in) - 128px); padding:5px 11px 6px; background:var(--soft); border-left-width:4px; font-size:14px; line-height:1.35; }
+body.phone #sea .head { display:block; font-size:14.5px; } body.phone #seaCount { display:block; font-size:13.5px; } body.phone #seaList,body.phone #seaKeys { display:none; }
+body.phone #seaQuit { position:fixed; right:var(--in); top:calc(var(--top) + 54px); margin:0; min-height:36px; padding:3px 13px; background:var(--soft); }
+body.phone:has(#sea:not([hidden])) #toast { top:calc(var(--top) + 100px); bottom:auto; } body.phone #songBy { font-size:12px; margin-top:3px; }
+body.phone #lyric { bottom:var(--low); width:calc(100vw - 2*var(--in)); padding:8px 12px 10px 58px; min-height:84px; background:rgba(16,24,27,.74); } body.phone #lySong { font-size:19px; } body.phone #lyMean { font-size:14.5px; } body.phone #lyWho { font-size:12.5px; margin-bottom:1px; } body.phone #lyBeat { left:10px; width:38px; height:38px; margin-top:-19px; }
+body.phone:has(#lyric:not([hidden])) #act { bottom:calc(var(--low) + 124px); }
+
+/* 고르는 창: 아래에서 올라오는 낮은 판. 위로는 장면이 보인다 */
+body.phone dialog { padding:16px; max-width:none; width:calc(100vw - 2*var(--in)); max-height:calc(100dvh - 20px); border-radius:18px; } body.phone #choice,body.phone #menu,body.phone #mini,body.phone #gear { width:calc(100vw - 2*var(--in)); } body.phone dialog h2 { font-size:20px; margin-bottom:8px; }
+body.phone #choice,body.phone #menu { margin:auto auto var(--low); padding:14px; } body.phone #choice { max-height:62dvh; } body.phone #choiceText { font-size:16.5px; line-height:1.45; } body.phone #choiceList { gap:7px; margin-top:11px; } body.phone #choiceList button { min-height:46px; padding:6px 12px; font-size:16px; line-height:1.35; gap:10px; }
+body.phone #choiceList i { width:24px; height:24px; line-height:24px; font-size:14px; }
+#menu .now { font-size:16px; line-height:1.5; margin:0 0 10px; } #menu .now b,#menu .now span { display:block; } #menuSaid b { color:var(--sea); font-size:14px; } #menuGot { font-weight:800; color:#8a3d00; margin:0 0 12px; } #menuList { display:grid; grid-template-columns:1fr 1fr; gap:8px; } #menuList button { min-height:52px; padding:6px 8px; font-size:16px; background:#fff; border-color:#cfc6b2; } #menuList [data-tap=btnPart] { background:#ffd23f; border-color:#20282b; } #menuList .primary { grid-column:1/-1; background:var(--citrus-deep); }
+body.phone #gear { margin:auto auto var(--low); max-height:50dvh; padding-bottom:0; } body.phone #gear .row { margin-top:4px; padding:8px 6px; } body.phone #gear .row button { flex:1; }
+body.phone #options label { padding:6px 0; line-height:1.35; font-size:15.5px; } body.phone #options .note { margin:8px 0; } body.phone #options [data-close],body.phone #cards [data-close] { width:100%; margin-top:4px; }
+body.phone[data-mode=view] #btnMenu,body.phone[data-mode=fit] #btnMenu { visibility:hidden; }
+
+/* 놀이 */
+body.phone #mini { max-height:calc(100dvh - 16px); } body.phone #miniText { margin:0 0 10px; font-size:15.5px; line-height:1.5; } body.phone h3.howto { font-size:16px; margin-bottom:6px; } body.phone ol.howto { gap:5px; margin-bottom:10px; } body.phone ol.howto li { font-size:15px; line-height:1.4; padding:6px 9px; gap:9px; } body.phone ol.howto kbd { font-size:13.5px; min-width:46px; padding:2px 7px; }
+body.phone #miniSay { min-height:1.5em; font-size:16px; margin:6px 0; } body.phone #miniBody:has(ol.howto)~#miniSay:empty { display:none; } body.phone #miniBody .dpad { grid-template-columns:repeat(4,62px); grid-template-areas:"l u d r"; } body.phone #miniBody .dpad button { min-height:46px; padding:0; } body.phone .grow { margin-bottom:6px; } body.phone .pairs>button { aspect-ratio:1.62; } body.phone #miniBody:has(.board) { font-size:15px; }
+body.phone #miniStop { min-height:42px; padding:5px 14px; font-size:15px; }
+body.phone #mini:has(ol.howto) { padding-bottom:10px; } body.phone ol.howto~.big { position:sticky; bottom:-10px; min-height:54px; box-shadow:0 0 0 6px var(--paper); z-index:2; }
+
+/* 첫 화면과 전후 비교 */
+body.phone #title>div { padding:20px 20px calc(var(--low) + 10px); } body.phone #title h1 { font-size:42px; text-shadow:0 2px 14px rgba(0,0,0,.5); } body.phone #title p { font-size:16px; margin-top:10px; } body.phone #title .note { font-size:14px !important; margin-top:12px; } body.phone #title .row { margin-top:14px; gap:8px; } body.phone #title .row .primary { flex-basis:100%; min-height:54px; font-size:19px; } body.phone #title .row button:not(.primary) { flex:1; padding:6px 8px; font-size:15px; }
+body.phone #title { background:linear-gradient(180deg,rgba(24,32,35,0) 18%,rgba(24,32,35,.9) 58%); align-items:end; }
+body.phone #compare:not(.view) { display:none; } body.phone #compare.view { left:var(--in); right:var(--in); bottom:var(--low); transform:none; width:auto; max-width:none; gap:6px; } body.phone #compare.view .seg button { min-height:48px; font-size:17px; padding:5px 8px; } body.phone #compare.view>button { min-height:46px; flex:1; padding:5px 6px; font-size:15px; }
+
+/* 가로로 눕힌 폰: 높이가 낮으니 고르는 창은 오른쪽, 자막은 단추 사이 */
+body.phone.land #caption:not(.finale):not(.view) { bottom:var(--low) !important; max-width:calc(100vw - 300px); font-size:15px; } body.phone.land:has(#act:not([hidden])) #caption:not(.finale):not(.view) { bottom:calc(var(--low) + 56px) !important; }
+body.phone.land #act { bottom:calc(var(--low) + 4px); } body.phone.land #choice,body.phone.land #gear,body.phone.land #menu { margin:auto var(--in) auto auto; width:min(380px,54vw); max-height:calc(100dvh - 16px); } body.phone.land #race,body.phone.land #sea { width:250px; } body.phone.land #menu { width:min(520px,78vw); padding:11px 14px; } body.phone.land #menuList { grid-template-columns:repeat(3,1fr); gap:6px; } body.phone.land #menuList button { min-height:44px; font-size:15px; } body.phone.land #menuList .primary { grid-column:auto; } body.phone.land #menu .now { font-size:14.5px; line-height:1.4; margin-bottom:5px; } body.phone.land #menuGot { margin-bottom:7px; font-size:14.5px; }
+body.phone.land #raceGoal { top:calc(var(--top) + 12px); left:270px; right:140px; } body.phone.land #toast { top:calc(var(--top) + 9px); left:calc(50% + 55px); max-width:calc(100vw - 400px); } body.phone.land:has(#race:not([hidden])) #toast,body.phone.land:has(#sea:not([hidden])) #toast { top:calc(var(--top) + 52px); left:calc(50% + 62px); max-width:calc(100vw - 420px); } body.phone.land #racePop { top:42%; }
+body.phone.land #options label { width:50%; float:left; padding:5px 10px 5px 0; font-size:14.5px; border:0; } body.phone.land #options .note { clear:both; } body.phone.land #options h2 { margin-bottom:2px; } body.phone.land #lyric { width:min(560px,calc(100vw - 260px)); } body.phone.land:has(#lyric:not([hidden])) #act { left:auto; right:var(--in); bottom:var(--low); transform:none; }
+body.phone.land #compare.view .seg { flex:2 1 auto; order:0; } body.phone.land #caption.view { bottom:calc(var(--low) + 60px); max-width:80vw; } body.phone.land #compare.view { flex-wrap:nowrap; } body.phone.land #title { background:linear-gradient(90deg,rgba(24,32,35,.88) 30%,rgba(24,32,35,0) 78%); align-items:center; } body.phone.land #title>div { max-width:62vw; } body.phone.land #title h1 { font-size:34px; } body.phone.land #title h1 br { display:none; }
+
+/* 가로 놀이: 놀이판은 왼쪽에 크게, 단추와 설명은 오른쪽에 */
+body.phone.land #mini[open]:has(.board,.merge,.kitchen,.court) { display:grid; grid-template-columns:auto minmax(0,1fr); align-content:start; gap:6px 14px; padding:12px; } body.phone.land #mini:has(.board,.merge,.kitchen,.court) #miniBody { display:contents; } body.phone.land #mini:has(.board,.merge,.kitchen,.court) :is(h2,#miniText,.gbar,.tray,.row,.grow,.boc,.steps,.tip,#miniSay) { margin:0; } body.phone.land #mini:has(.board,.merge,.kitchen,.court) #miniText:empty { display:none; }
+body.phone.land #mini :is(.board,.merge,.kitchen,.court) { grid-column:1; grid-row:1/span 12; margin:0; width:calc(100dvh - 42px); max-height:none; align-self:start; } body.phone.land #mini .pairs { width:min(56vw,calc((100dvh - 42px)*1.2)); } body.phone.land #mini :is(.kitchen,.court) { width:min(54vw,calc((100dvh - 42px)*1.6)); } body.phone.land #mini:has(.board,.merge,.kitchen,.court) :is(h2,.gbar,.tray,.row,.grow,.boc,.steps,.tip,.big,.dpad,#miniSay,#miniStop) { grid-column:2; width:auto; max-width:none; } body.phone.land #miniBody .dpad { grid-template-columns:repeat(4,1fr); margin:0; } body.phone.land #mini .grow span { width:26px; } body.phone.land #mini .tip { font-size:15px; } body.phone.land #mini .tray button { height:70px; } body.phone.land #mini .boc { grid-template-columns:1fr 1fr; gap:6px; } body.phone.land #mini .boc button { min-height:44px; } body.phone.land #mini:has(.board) #miniBody>button { grid-column:2; margin:0; min-height:44px; } body.phone.land #miniStop { justify-self:start; }
+body.phone.land ol.howto { grid-template-columns:1fr 1fr; } body.phone.land .parts { grid-template-columns:1fr 1fr; }
+
+/* 고대비에서는 비치지 않게 */
+body.phone.contrast { --soft:#000; } body.phone.contrast #pad .go { background:#ffd000; color:#000; } body.phone.contrast #race,body.phone.contrast #sea,body.phone.contrast #quest { border:2px solid #fff; } body.phone.contrast #raceGoal { background:#000; border-radius:8px; }

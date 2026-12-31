@@ -3,6 +3,7 @@ const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? 
 
 export const options = { slow: false, contrast: false, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, captions: true, sound: true, ...store.get('jeju-options', {}) };
 
+import { MAIN } from './scenes/index.js';
 export function cardHTML(ch) {
   const c = ch.card;
   return `<article class="card"><h3>${ch.title}</h3><dl><dt>어디서</dt><dd>${c.where}</dd><dt>무엇이 막았나</dt><dd>${c.what}</dd><dt>무엇이 있으면 이어지나</dt><dd>${c.need}</dd><dt>누구에게 닿나</dt><dd>${c.who}</dd></dl></article>`;
@@ -10,7 +11,7 @@ export function cardHTML(ch) {
 
 export function createUI({ chapters, onStart, onAgain, onOptions, onCompare }) {
   const caption = $('caption'), choice = $('choice'); let captionText = '', pick = null;
-  $('route').innerHTML = chapters.map((c) => `<li><span hidden>${c.title}</span></li>`).join('');
+  $('route').innerHTML = chapters.slice(0, MAIN).map((c) => `<li><span hidden>${c.title}</span></li>`).join('');
 
   const applyOptions = () => { document.body.classList.toggle('calm', options.calm);
     document.body.classList.toggle('contrast', options.contrast);
@@ -36,11 +37,11 @@ export function createUI({ chapters, onStart, onAgain, onOptions, onCompare }) {
   let play = null;
   const ui = {
     set play(p) { play = p; },
-    get paused() { return $('options').open || $('cards').open || $('menu').open; },
+    get paused() { return $('backTo').open || $('options').open || $('cards').open || $('menu').open; },
     title(on) { $('title').hidden = !on; $('hud').hidden = $('pad').hidden = on; },
     chapter(i) {
-      $('chapterTitle').textContent = `${i + 1}. ${chapters[i].title}`; $('chapterPlace').textContent = chapters[i].place;
-      [...$('route').children].forEach((li, k) => { li.className = k < i ? 'done' : k === i ? 'now' : ''; li.toggleAttribute('aria-current', k === i); });
+      $('chapterTitle').textContent = i < MAIN ? `${i + 1}. ${chapters[i].title}` : chapters[i].title; $('chapterPlace').textContent = chapters[i].place;
+      const here = i < MAIN ? i : 3; [...$('route').children].forEach((li, k) => { const i = here; li.className = k < i ? 'done' : k === i ? 'now' : ''; li.toggleAttribute('aria-current', k === i); });
     },
     say(text, cls = '') { captionText = text; caption.textContent = text; caption.className = cls; caption.hidden = !text || (!options.captions && cls !== 'finale'); }, get caption() { return captionText; },
     /** 화면 아래 [지금의 길 | 이어진 길] 버튼. 길을 가는 동안에는 작게, 비교해 볼 때는 넓게 */
@@ -56,15 +57,17 @@ export function createUI({ chapters, onStart, onAgain, onOptions, onCompare }) {
       $('choiceText').textContent = text; $('choiceList').innerHTML = items.map(([, label], i) => `<button type="button"><i>${i + 1}</i>${label}</button>`).join('');
       return new Promise((done) => { pick = (key) => { choice.close(); pick = null; done(key); }; [...$('choiceList').children].forEach((b, i) => { b.onpointerdown = () => { b.dataset.down = 1; }; b.onclick = (e) => { if (e.detail && !b.dataset.down) return; pick?.(items[i][0]); }; }); /* 앞으로 단추를 누르던 손가락을 떼는 것이 선택으로 이어지지 않게 */ choice.showModal(); $('choiceList').firstChild.focus(); });
     },
+    /** 답을 기다리지 않고 묻는 창을 치운다(다른 곳으로 떠날 때) */
+    drop() { pick = null; if (choice.open) choice.close(); }, hud(on) { $('hud').hidden = !on; if (!on) $('pad').hidden = true; bar = ''; },
     pick(key) { pick?.(key); }, get asking() { return !!pick; },
     fade(v) { $('fade').style.opacity = v; },
     cards(list) {
       $('cardCount').textContent = list.length;
       $('btnCards').onclick = () => { $('cardList').innerHTML = list.length ? list.map(cardHTML).join('') : '<p>아직 기록이 없습니다. 길이 끊긴 곳에서 "개선 제안으로 기록하기"를 골라 보세요.</p>'; $('cards').showModal(); };
     },
-    ending(list, score) {
+    ending(list, score, tours = 0) {
       $('hud').hidden = $('pad').hidden = true; ui.say(''); ui.hint(''); $('ending').hidden = false; $('ending').scrollTop = 0; ui.compare({});
-      $('endScore').textContent = `${chapters.length === 9 ? '아홉' : chapters.length} 곳을 모두 지났습니다. 오늘 이어진 길 ${score}%, 다음 사람을 위한 기록 ${list.length}장.`;
+      $('endScore').textContent = `아홉 곳${tours ? `과 관광지 ${tours}곳` : ''}을 모두 지났습니다. 오늘 이어진 길 ${score}%, 다음 사람을 위한 기록 ${list.length}장.`;
       $('endCards').innerHTML = list.length ? list.map(cardHTML).join('') : '<p>이번 여행에는 기록을 남기지 않았어요. 다시 여행하며 제안을 모아 볼 수 있습니다.</p>';
       play?.ending(list.length); $('ending').querySelector('h1').focus({ preventScroll: true });
     },

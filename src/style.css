@@ -177,3 +177,19 @@ body.contrast .board>button { border-color:#000; }
 /* 달리는 동안: 노란 단추는 차를 가리지 않게 아래로, 짧은 알림은 폰에서 안내판 아래로 */
 @media (pointer:fine) { body:has(#race:not([hidden])) #act { bottom:26px; } }
 @media (max-width:760px) { body:has(#race:not([hidden])) #toast { top:292px; } #racePop { top:44%; } }
+
+/* 뒤로 가기와 관광지 지도 */
+.where { justify-self:start; display:flex; align-items:stretch; gap:8px; } #btnBack { display:flex; align-items:center; gap:4px; padding:7px 14px 7px 9px; }
+#backTo { width:min(440px,calc(100vw - 28px)); } #backTo p { margin:-6px 0 14px; } #backList { display:grid; gap:8px; } #backList button { text-align:left; border-color:#cdbf9f; background:#fff; line-height:1.35; padding:9px 16px; } #backList button.primary { background:var(--citrus-deep); border-color:var(--citrus-deep); } #backList b,#backList span { display:block; } #backList span { font-weight:500; font-size:15px; opacity:.86; }
+#map { width:min(860px,calc(100vw - 28px)); } #map h2 { margin-bottom:4px; } #mapText { margin-bottom:12px; } .isle { display:grid; grid-template-columns:1.12fr 1fr; gap:14px; align-items:center; } .isle svg { width:100%; border-radius:14px; display:block; } .isle .sea { fill:#a9d3da; } .isle .land { fill:#8fae5d; stroke:#f4ead0; stroke-width:1.1; } .isle .hill { fill:#66874a; } .isle .snow { fill:#f7f5ec; }
+#mapPins g { cursor:pointer; } #mapPins circle { fill:var(--citrus-deep); stroke:#fff; stroke-width:.9; } #mapPins text { fill:#fff; font-size:4.6px; font-weight:800; text-anchor:middle; } #mapPins .on circle { fill:#2f7d4f; }
+#mapList { display:grid; gap:7px; } #mapList button { display:grid; grid-template-columns:30px 1fr; column-gap:10px; text-align:left; padding:6px 12px; background:#fff; border-color:#cdbf9f; line-height:1.32; } #mapList i { grid-row:1/3; align-self:center; width:28px; height:28px; line-height:28px; border-radius:50%; background:var(--citrus-deep); color:#fff; font-style:normal; text-align:center; font-size:15px; } #mapList span { font-weight:500; font-size:14.5px; opacity:.88; } #mapOn { width:100%; margin-top:14px; }
+#seaBar { height:9px; border-radius:9px; background:rgba(255,255,255,.22); margin:8px 0 6px; overflow:hidden; } #seaBar i { display:block; height:100%; width:0; border-radius:9px; background:linear-gradient(90deg,#5fd0c5,#ffd23f); }
+body.contrast #mapList button,body.contrast #backList button { border:2px solid #000; } body.contrast #backList button.primary { color:#fff; }
+@media (max-width:760px) { .isle { grid-template-columns:1fr; } .isle svg { max-height:26vh; } }
+@media print { #sea,#map,#backTo { display:none !important; } }
+
+/* 시상식 동안에는 움직이는 단추가 필요 없다 */
+body.award #pad { visibility:hidden; }
+
+#race .head { gap:12px; }

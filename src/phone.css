@@ -88,3 +88,9 @@ body.phone.land ol.howto { grid-template-columns:1fr 1fr; } body.phone.land .par
 
 /* 고대비에서는 비치지 않게 */
 body.phone.contrast { --soft:#000; } body.phone.contrast #pad .go { background:#ffd000; color:#000; } body.phone.contrast #race,body.phone.contrast #sea,body.phone.contrast #quest { border:2px solid #fff; } body.phone.contrast #raceGoal { background:#000; border-radius:8px; }
+
+/* 뒤로 가기와 관광지 지도 */
+body.phone .where { flex:0 1 auto; min-width:0; margin-right:auto; gap:6px; } body.phone #btnBack { flex:none; padding:4px 8px; } body.phone #btnBack span { display:none; } body.phone:has(#race:not([hidden])) #btnBack,body.phone:has(#sea:not([hidden])) #btnBack,body.phone[data-mode=view] #btnBack,body.phone[data-mode=fit] #btnBack { visibility:hidden; }
+body.phone #map { padding:13px; } body.phone #mapText { font-size:15px; line-height:1.45; margin-bottom:8px; } body.phone .isle { gap:8px; } body.phone .isle svg { max-height:21dvh; } body.phone #mapList { grid-template-columns:1fr 1fr; gap:6px; } body.phone #mapList button { grid-template-columns:24px 1fr; column-gap:7px; padding:5px 8px; min-height:52px; font-size:15px; } body.phone #mapList i { width:23px; height:23px; line-height:23px; font-size:13px; } body.phone #mapList span { font-size:12.5px; line-height:1.25; } body.phone #mapOn { margin-top:9px; position:sticky; bottom:0; }
+body.phone #backTo { margin:auto auto var(--low); padding:14px; } body.phone #backTo p { font-size:15px; margin:-2px 0 10px; } body.phone.land .isle { grid-template-columns:.8fr 1.2fr; } body.phone.land .isle svg { max-height:none; } body.phone.land #backTo { width:min(400px,60vw); margin:auto; } body.phone.land #backList { gap:5px; } body.phone.land #backList span { display:none; }
+body.phone #seaBar { height:5px; margin:5px 0 4px; }

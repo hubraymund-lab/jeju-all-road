@@ -118,7 +118,7 @@ export function booth(name, w = 3) {
 /** 접근성 매니저: 주황 조끼에 반사띠, 등에 이름표. 먼저 묻고, 허락을 받으면 휠체어를 민다. */
 export function accessManager(look = {}) {
   const p = person({ top: 0x33424a, bottom: 0x2e3440, wear: 'shirt', pattern: 'plain', long: true, hat: 'cap', height: 1.74, style: 'short', pack: null, big: 1, cane: false, elder: false, face: 'face-mgr', hairdo: 'short+', body: 'body-mgr', hair: 0x1d1815, ...look }), k = p.userData.kit;
-  const tag = textPanel(['접근성', '매니저'], { w: 0.27, h: 0.13, bg: '#ffffff', fg: '#b4400a', size: 210 }); tag.position.set(0, 0.3, -0.146); tag.rotation.y = Math.PI; k.upper.add(tag);
+  const tag = textPanel(look.tag || ['접근성', '매니저'], { w: 0.27, h: 0.13, bg: '#ffffff', fg: '#b4400a', size: 210 }); tag.position.set(0, 0.3, -0.146); tag.rotation.y = Math.PI; k.upper.add(tag);
   const S = { mode: 'wait', t: 0, home: new V(), from: new V() }, to = new V(), turn = (a, b, f) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * f; let step = 0, vel = 0; const last = new V();
   p.userData.join = () => { S.mode = 'come'; S.t = 0; S.from.copy(p.position); };
   p.userData.part = () => { if (S.mode === 'push') { S.mode = 'bye'; S.t = 0; S.from.copy(p.position); } };

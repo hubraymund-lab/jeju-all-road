@@ -17,7 +17,7 @@ export function createSea({ S, C, ui, me, play, wear, keys, light, finish }) {
   /** 왼쪽 안내판. 무엇을 하는지, 얼마나 했는지, 무엇을 누르는지 늘 보여 준다 */
   function panel(title, keysText) { $('sea').hidden = !title; document.body.classList.toggle('diving', !!title); if (!title) return; $('seaTitle').textContent = title; $('seaKeys').textContent = keysText; $('seaList').innerHTML = ''; $('seaGoal').textContent = ''; $('seaCount').textContent = ''; }
   const put = (id, t) => { if ($(id).textContent !== t) $(id).textContent = t; };
-  $('seaQuit').onclick = () => { if (S.mode === 'show') { window.__game.show.leave(); return; } quit = true; $('seaQuit').blur(); };
+  $('seaQuit').onclick = () => { if (S.mode === 'tour') { window.__game.tour.quit(); $('seaQuit').blur(); return; } if (S.mode === 'show') { window.__game.show.leave(); return; } quit = true; $('seaQuit').blur(); };
   const steer = (dt, speed, lim) => { const want = keys.right - keys.left; at.side += (want - at.side) * Math.min(1, dt * 4); at.x = clamp(at.x + at.side * speed * slow() * dt, -lim, lim); };
 
   async function shore() {

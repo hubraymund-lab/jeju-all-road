@@ -13,6 +13,7 @@ export const VIEWS = [
 ];
 const KEEP = ['i', 'world', 'x', 'y', 'z', 'yaw', 'yawTo', 'camYaw', 'slope', 'crossed', 'choice', 'path', 'solids', 'mode'];
 
+const viewOf = (chapters, i) => chapters[i].view || VIEWS[i];
 export function createCompare({ S, C, scene, camera, me, ui, chapters, load, dispose, mirror, setTime, relight, wear }) {
   let saved = null, gallery = false, on = false, people = [];
   const api = {
@@ -27,7 +28,7 @@ export function createCompare({ S, C, scene, camera, me, ui, chapters, load, dis
       const n = chapters.length; load((i + n) % n, S.world === saved.fields.world); S.mode = 'view'; S.fade = 0.9; people = []; S.world.root.traverse((o) => { if (o.userData.walk) people.push(o); }); api.show(connected);
     },
     show(connected) {
-      on = connected; const w = S.world, ch = chapters[S.i], v = VIEWS[S.i], [x, y, z, yaw, slope = 0] = connected ? v.then : v.now;
+      on = connected; const w = S.world, ch = chapters[S.i], v = viewOf(chapters, S.i), [x, y, z, yaw, slope = 0] = connected ? v.then : v.now;
       w.barrier.visible = !connected; w.fixed.visible = connected; w.setFixed?.(connected);
       Object.assign(S, { x, y, z, yaw, yawTo: yaw, slope, slopeAt: slope, speed: 0, kick: 0, kickV: 0 }); wear('headphones', connected && !!v.wear);
       ui.say(connected ? `${ch.card.need}. ${ch.card.who}에게 닿습니다.` : ch.barrier.text, 'view'); ui.compare({ view: true, on, gallery });
@@ -40,7 +41,7 @@ export function createCompare({ S, C, scene, camera, me, ui, chapters, load, dis
     },
     /** 세로 화면에서는 조금 물러나 같은 폭을 담는다 */
     camera(look) {
-      const v = VIEWS[S.i], k = camera.aspect < 0.8 ? v.tall || 1.45 : camera.aspect < 1.2 ? 1.2 : 1; look.set(...v.at);
+      const v = viewOf(chapters, S.i), k = camera.aspect < 0.8 ? v.tall || 1.45 : camera.aspect < 1.2 ? 1.2 : 1; look.set(...v.at);
       camera.position.set(v.at[0] + (v.cam[0] - v.at[0]) * k, v.at[1] + (v.cam[1] - v.at[1]) * k, v.at[2] + (v.cam[2] - v.at[2]) * k);
       for (const o of people) if (o.position.distanceToSquared(camera.position) < 14 && o.parent !== S.world.help) o.visible = false; else if (!o.visible && o.position.distanceToSquared(camera.position) > 16 && o.userData.shown !== false) o.visible = true; // 카메라 바로 앞을 지나는 사람은 잠시 비켜 둔다
     },

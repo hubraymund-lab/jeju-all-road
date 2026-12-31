@@ -21,11 +21,12 @@
 <canvas id="stage" aria-label="휠체어를 탄 주인공이 제주의 길을 지나는 3D 화면"></canvas>
 
 <header id="hud" hidden>
-  <div class="place"><b id="chapterTitle"></b><span id="chapterPlace"></span></div>
+  <div class="where"><button id="btnBack" type="button" aria-label="뒤로 가기" aria-keyshortcuts="B" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>뒤로</span></button>
+  <div class="place"><b id="chapterTitle"></b><span id="chapterPlace"></span></div></div>
   <ol id="route" aria-label="여행 경로"></ol>
   <div class="tools">
     <button id="btnPhoto" type="button" aria-keyshortcuts="P" hidden>사진</button>
-    <button id="btnCards" type="button">기록 <b id="cardCount">0</b>/9</button>
+    <button id="btnCards" type="button">기록 <b id="cardCount">0</b>/<span class="of">9</span></button>
     <button id="btnOptions" type="button">설정</button>
     <button id="btnMenu" type="button" aria-haspopup="dialog">메뉴</button>
   </div>
@@ -35,7 +36,7 @@
   <button type="button" id="questMore" aria-expanded="false" aria-label="미션 설명 펼치기"></button>
   <p class="head"><b id="questTitle"></b><span id="questCount"></span></p>
   <p id="questGoal" aria-live="polite"></p><p id="questWhere"></p>
-  <p class="got"><span class="fruit">감귤 <b id="fruitCount">0</b></span><span class="seal">도장 <b id="stampCount">0</b>/9</span></p>
+  <p class="got"><span class="fruit">감귤 <b id="fruitCount">0</b></span><span class="seal">도장 <b id="stampCount">0</b>/<span class="of">9</span></span></p>
   <button type="button" id="btnPart" hidden>부품 달기 <b>0</b><kbd>U</kbd></button>
 </aside>
 <section id="race" aria-label="달리기" hidden>
@@ -46,7 +47,7 @@
 </section>
 <section id="sea" aria-label="물놀이" hidden>
   <p class="head"><b id="seaTitle"></b><span id="seaCount"></span></p>
-  <p id="seaGoal" aria-live="polite"></p><ul id="seaList"></ul><p id="seaKeys"></p>
+  <div id="seaBar" aria-hidden="true" hidden><i></i></div><p id="seaGoal" aria-live="polite"></p><ul id="seaList"></ul><p id="seaKeys"></p>
   <p id="songBy" hidden>노래 고순금(2014) · <a href="http://jst.re.kr/jejustudiesDetail.do?cid=070100&mid=RC00006980" target="_blank" rel="noopener">제주학 아카이브</a>, 공공누리 출처표시</p>
   <button type="button" id="seaQuit">그만하기</button>
 </section>
@@ -78,8 +79,8 @@
   <div>
     <h1>제주, <br>모두의 길</h1>
     <p>휠체어를 타고 공항에서 마라톤 길을 지나 표선 바다까지.<br>아직 이어지지 않은 길을 만나면, 함께 이어 주세요.</p>
-    <div class="row"><button id="btnStart" type="button" class="primary" disabled>길을 준비하고 있어요…</button><button id="btnCompareAll" type="button" data-compare="all" disabled>전후 비교만 보기</button><button id="btnTitleOptions" type="button">설정</button></div>
-    <p class="note on-pc">방향키나 W·A·S·D로 움직이고 숫자 1·2·3으로 고릅니다. C를 누르면 지금의 길과 이어진 길을 견주어 봅니다. 노란 표시에 다가가면 E로 미션과 놀이를 하고, P로 사진을 찍고, U로 부품을 답니다.<br>장면과 장벽은 이야기를 위한 설정이며 실제 장소의 상태와 다를 수 있습니다.</p>
+    <div class="row"><button id="btnStart" type="button" class="primary" disabled>길을 준비하고 있어요…</button><button id="btnTour" type="button" disabled>관광지 둘러보기</button><button id="btnCompareAll" type="button" data-compare="all" disabled>전후 비교만 보기</button><button id="btnTitleOptions" type="button">설정</button></div>
+    <p class="note on-pc">방향키나 W·A·S·D로 움직이고 숫자 1·2·3으로 고릅니다. C를 누르면 지금의 길과 이어진 길을 견주어 봅니다. 노란 표시에 다가가면 E로 미션과 놀이를 하고, P로 사진을 찍고, U로 부품을 답니다. B를 누르면 뒤로 갑니다.<br>장면과 장벽은 이야기를 위한 설정이며 실제 장소의 상태와 다를 수 있습니다.</p>
     <p class="note on-phone">화면 아래 단추로 움직입니다. 장면과 장벽은 이야기를 위한 설정이며 실제 장소의 상태와 다를 수 있습니다.</p>
   </div>
 </section>
@@ -90,6 +91,14 @@
   <p class="now" id="menuMission"></p><p class="now" id="menuSaid"><b>방금 나온 안내</b><span></span></p><p id="menuGot"></p>
   <div id="menuList"><button type="button" data-tap="btnPart"></button><button type="button" data-compare="now">지금의 길 보기</button><button type="button" data-compare="then">이어진 길 보기</button><button type="button" data-tap="btnCards"></button><button type="button" data-tap="btnOptions">설정</button><button type="button" class="primary" data-close>여행 계속하기</button></div>
 </dialog>
+
+<dialog id="map" aria-labelledby="mapTitle" aria-describedby="mapText">
+  <h2 id="mapTitle">제주 관광지 둘러보기</h2><p id="mapText"></p>
+  <div class="isle"><svg viewBox="0 0 100 60" aria-hidden="true"><path class="sea" d="M0 0h100v60H0z"/><path class="land" d="M6 38C4 31 9 25 16 21 24 17 30 13 40 11 52 8 62 8 72 11 80 13 87 15 91 20 95 24 93 28 89 32 84 38 76 43 66 48 56 53 44 55 33 53 22 52 9 47 6 38Z"/><path class="hill" d="M34 34c5-1 8-8 14-10 4-1 6 1 9 4 4 4 7 5 11 6-10 5-24 5-34 0Z"/><path class="snow" d="M46 25.4c2-1.7 5-2 7-.2l1.6 1.6-3-.4-1.8 1.3-2-1.2Z"/><g id="mapPins"></g></svg><div id="mapList"></div></div>
+  <button type="button" id="mapOn" class="primary"></button>
+</dialog>
+
+<dialog id="backTo" aria-labelledby="backTitle"><h2 id="backTitle">뒤로 가기</h2><p>모은 감귤과 도장, 기록은 그대로 남아요.</p><div id="backList"></div></dialog>
 
 <dialog id="mini" aria-labelledby="miniTitle" aria-describedby="miniText">
   <h2 id="miniTitle"></h2><p id="miniText"></p><div id="miniBody"></div><p id="miniSay" role="status" aria-live="polite"></p>
@@ -125,7 +134,7 @@
     <section id="trip"><h2>오늘의 여행</h2><p id="tripSum"></p><ul id="titles" aria-label="받은 이름"></ul><ol id="stamps" aria-label="미션 도장"></ol><div id="album"></div></section>
     <h2>모두의 길 제안서</h2>
     <div id="endCards"></div>
-    <div class="row"><button id="btnPrint" type="button" class="primary">제안서 인쇄하기</button><button type="button" data-compare="all">전후 비교 보기</button><button id="btnAgain" type="button">다시 여행하기</button></div>
+    <div class="row"><button id="btnPrint" type="button" class="primary">제안서 인쇄하기</button><button type="button" data-compare="all">전후 비교 보기</button><button id="btnTourEnd" type="button">관광지 둘러보기</button><button id="btnAgain" type="button">다시 여행하기</button></div>
   </div>
 </section>
 

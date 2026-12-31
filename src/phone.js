@@ -17,11 +17,11 @@ export function createPhone({ S, C, ui, options }) {
   $('btnMenu').onclick = () => {
     const drive = S.mode === 'drive', q = !quest.hidden, part = $('btnPart');
     $('menuMission').hidden = !q; if (q) $('menuMission').innerHTML = `<b></b><span></span>`, $('menuMission').firstChild.textContent = `미션 ${$('questTitle').textContent} ${$('questCount').textContent}`, $('menuMission').lastChild.textContent = $('questGoal').textContent;
-    $('menuGot').textContent = `감귤 ${$('fruitCount').textContent}개 · 도장 ${$('stampCount').textContent}/9`;
+    $('menuGot').textContent = `감귤 ${$('fruitCount').textContent}개 · 도장 ${$('stampCount').textContent}/${document.querySelector('.of').textContent}`;
     $('menuSaid').hidden = !last; $('menuSaid').lastElementChild.textContent = last;
     menu.querySelectorAll('[data-compare]').forEach((b) => { b.hidden = !drive; });
     const p = menu.querySelector('[data-tap=btnPart]'); p.hidden = part.hidden || !drive; p.textContent = `부품 달기 ${part.querySelector('b').textContent}`;
-    menu.querySelector('[data-tap=btnCards]').textContent = `제안 기록 ${$('cardCount').textContent}/9`; menu.showModal();
+    menu.querySelector('[data-tap=btnCards]').textContent = `제안 기록 ${$('cardCount').textContent}`; menu.showModal();
   };
   // 메뉴의 단추는 메뉴를 닫고 원래 단추가 하던 일을 그대로 한다
   menu.querySelectorAll('[data-tap]').forEach((b) => b.addEventListener('click', () => { menu.close(); $(b.dataset.tap).click(); }));

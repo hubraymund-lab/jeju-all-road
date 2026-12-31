@@ -36,6 +36,13 @@ export const CONFIG = {
     { file: 'assets/sky/sky-3.jpg', imgElev: 8, elev: 13, azim: -52, exposure: 0.95, sat: 1.15, tintTop: [0.98, 0.96, 0.94], tintLow: [1.26, 0.98, 0.72], sun: 0xffd49a, power: 3.1, env: 0.8, fogNear: 60, fogFar: 520, bloom: 0.8, top: 0x5a86a8, low: 0xf0d6b6 },
     { file: 'assets/sky/sky-3.jpg', imgElev: 8, elev: 10, azim: -34, flip: true, exposure: 0.82, sat: 1.25, tintTop: [1.04, 0.84, 0.92], tintLow: [1.42, 0.86, 0.52], sun: 0xffa95c, power: 2.9, env: 0.75, fogNear: 30, fogFar: 300, bloom: 0.8, top: 0x5b6f97, low: 0xf4b98a },
     { file: 'assets/sky/sky-4.jpg', imgElev: 2.1, elev: 8, azim: 16, exposure: 0.42, sat: 1.05, tintTop: [0.96, 0.95, 1.02], tintLow: [1.3, 0.94, 0.66], sun: 0xffb876, power: 3.5, env: 1.35, fogNear: 60, fogFar: 1100, band: 1.6, bloom: 0.5, top: 0x4c5d8c, low: 0xf79d62 },
+    // 관광지: 성산일출봉, 정방폭포, 만장굴, 별과 하늘 박물관, 놀이동산, 워터파크. 렌트카로 도는 한낮
+    { file: 'assets/sky/sky-1.jpg', imgElev: 48, elev: 40, azim: -118, flip: true, exposure: 1.0, sat: 0.95, tintTop: [0.92, 1.0, 1.06], tintLow: [1.0, 1.0, 1.0], sun: 0xfff0d6, power: 3.3, env: 0.85, fogNear: 90, fogFar: 1500, top: 0x3f86c6, low: 0xcfe4ee },
+    { file: 'assets/sky/sky-1.jpg', imgElev: 48, elev: 46, azim: 128, exposure: 1.0, sat: 0.92, tintTop: [0.94, 1.0, 1.04], tintLow: [1.02, 1.0, 0.97], sun: 0xfff0d8, power: 3.3, env: 0.85, fogNear: 50, fogFar: 600, top: 0x4287c2, low: 0xd6e4e8 },
+    { file: 'assets/sky/sky-2.jpg', imgElev: 38, elev: 40, azim: -122, exposure: 0.95, sat: 1.15, tintTop: [0.98, 0.99, 0.98], tintLow: [1.1, 1.0, 0.86], sun: 0xffeac6, power: 3.2, env: 0.85, fogNear: 40, fogFar: 400, top: 0x4a88bb, low: 0xe0e3de },
+    { file: 'assets/sky/sky-2.jpg', imgElev: 38, elev: 36, azim: -120, flip: true, exposure: 0.95, sat: 1.2, tintTop: [1.0, 0.98, 0.94], tintLow: [1.16, 1.0, 0.8], sun: 0xffe6bd, power: 3.2, env: 0.85, fogNear: 38, fogFar: 380, top: 0x4a88bb, low: 0xe0e3de },
+    { file: 'assets/sky/sky-1.jpg', imgElev: 48, elev: 38, azim: -128, exposure: 1.0, sat: 1.0, tintTop: [0.95, 1.0, 1.04], tintLow: [1.04, 1.0, 0.94], sun: 0xffedcc, power: 3.3, env: 0.85, fogNear: 60, fogFar: 700, top: 0x4287c2, low: 0xd6e4e8 },
+    { file: 'assets/sky/sky-1.jpg', imgElev: 48, elev: 48, azim: -132, flip: true, exposure: 1.02, sat: 1.0, tintTop: [0.92, 1.0, 1.06], tintLow: [1.0, 1.0, 1.0], sun: 0xfff1dc, power: 3.35, env: 0.88, fogNear: 60, fogFar: 700, top: 0x3f86c6, low: 0xcfe4ee },
   ],
   // 공기와 색. mist 땅에 깔리는 안개의 짙기, high 안개 높이(m), glow 해 쪽 안개가 물드는 정도, shafts 빛줄기, shade·light 그늘과 밝은 곳의 색, contrast·sat 대비와 채도, vig 가장자리 어두움. 시간대 표와 순서가 같다
   look: [
@@ -48,6 +55,12 @@ export const CONFIG = {
     { mist: 0.003, high: 5, glow: 0.55, shafts: 0.35, shade: [0.92, 0.98, 1.08], light: [1.05, 1.0, 0.93], contrast: 0.17, sat: 1.06, vig: 0.15 },
     { mist: 0.0042, high: 4, glow: 0.6, shafts: 0.45, shade: [0.92, 0.95, 1.12], light: [1.06, 1.0, 0.92], contrast: 0.17, sat: 1.06, vig: 0.2 },
     { mist: 0.0012, high: 6, glow: 0.3, shafts: 0.32, shade: [0.9, 0.97, 1.1], light: [1.04, 1.0, 0.95], contrast: 0.18, sat: 1.1, vig: 0.16 },
+    { mist: 0.0007, high: 14, glow: 0.35, shafts: 0, shade: [0.94, 0.99, 1.07], light: [1.03, 1.0, 0.96], contrast: 0.17, sat: 1.1, vig: 0.14 },
+    { mist: 0.0022, high: 9, glow: 0.45, shafts: 0.2, shade: [0.92, 0.99, 1.06], light: [1.03, 1.0, 0.96], contrast: 0.17, sat: 1.1, vig: 0.16 },
+    { mist: 0.0016, high: 5, glow: 0.35, shafts: 0, shade: [0.95, 0.98, 1.05], light: [1.04, 1.0, 0.95], contrast: 0.15, sat: 1.05, vig: 0.24 },
+    { mist: 0.0014, high: 5, glow: 0.35, shafts: 0, shade: [0.94, 0.98, 1.08], light: [1.03, 1.0, 0.96], contrast: 0.15, sat: 1.08, vig: 0.2 },
+    { mist: 0.0012, high: 6, glow: 0.35, shafts: 0, shade: [0.95, 0.99, 1.06], light: [1.03, 1.0, 0.96], contrast: 0.17, sat: 1.12, vig: 0.14 },
+    { mist: 0.0012, high: 6, glow: 0.35, shafts: 0, shade: [0.94, 1.0, 1.06], light: [1.03, 1.0, 0.97], contrast: 0.17, sat: 1.12, vig: 0.14 },
   ],
   scatter: { full: 1, small: 0.45, lite: 0.35 }, // 풀·자갈·조개 개수 배율: 보통, 작은 화면, 느린 기기
   // 느린 기기에서 한 칸씩 가볍게 한다. slowMs보다 느린 화면이 frames장 이어지면 다음 단계로.
@@ -89,10 +102,14 @@ export const CONFIG = {
   },
   // 배리어프리 마라톤. start 출발을 묻는 자리(z), len 코스 길이(m, 5km를 줄인 길), speed 기본 속도, side 옆으로 움직이는 속도, lane 길 가운데에서 갈 수 있는 폭
   // hold 앞으로를 누르고 있을 때 더 붙는 속도, rise·fall 다 붙고 다 빠지는 데 걸리는 시간(초), push 한 번 밀 때 붙는 속도, pad 순풍 발판, wind 신바람(속도와 이어지는 시간), head 맞바람 구간에서 느려지는 비율, gain 신바람이 차는 양(1이면 가득)
-  race: { start: -41.5, line: -46, len: 430, speed: 6.4, side: 3.6, lane: 3, hold: 4, rise: 1.6, fall: 1.1, push: 1.6, pad: [3.6, 1.8], wind: [5, 4.5], head: 0.62, gain: { fruit: 0.09, five: 0.16, push: 0.02, hold: 0.05, together: 0.1 }, need: { fruit: 12, five: 5, together: 4, draft: 3, sprint: 8 }, fruitEach: 1, starBonus: 1 },
+  race: { mates: { speed: [10.3, 7.4, 8.8, 9.6, 8.1, 6.9], hill: 0.8, ahead: 13, behind: 13 }, start: -41.5, line: -46, len: 430, speed: 6.4, side: 3.6, lane: 3, hold: 4, rise: 1.6, fall: 1.1, push: 1.6, pad: [3.6, 1.8], wind: [5, 4.5], head: 0.62, gain: { fruit: 0.09, five: 0.16, push: 0.02, hold: 0.05, together: 0.1 }, need: { fruit: 12, five: 5, together: 4, draft: 3, sprint: 8 }, fruitEach: 1, starBonus: 1 },
   // 제주시내 달리기. len 코스 길이(m), speed 기본 속도(m/s), pull 당기고 있을 때, push 밀었을 때, turbo [더 붙는 속도, 초], pad 순풍 발판, side 옆으로 움직이는 속도, lane 갈 수 있는 폭, curve 굽은 길에서 밀리는 정도
   // jump 뛰어오르는 힘, fall 떨어지는 빠르기, gain 터보가 차는 양(1이면 가득), need 별을 받는 횟수
   ride: { len: 1400, speed: 19, pull: 26, push: 10, turbo: [12, 2.6], pad: [8, 1.5], side: 7.5, lane: 5, curve: 0.2, jump: 6.4, fall: 11, gain: { fruit: 0.1, draft: 0.22, pass: 0.2, hold: 0.012 }, need: { fruit: 20, turbo: 3, jump: 2, pass: 3, draft: 3 }, fruitEach: 1, starBonus: 1 },
+  // 관광지. gift 즐기고 나서 받는 감귤 / push 오르막에서 한 번 밀 때 가는 거리(m), roll 되밀리는 빠르기(m/s) / stuck 바퀴를 빼는 데 좌우로 흔드는 횟수 / wait 기다리는 동안 1초에 흐르는 시간(분)
+  tour: { gift: 3, climb: { push: 0.34, roll: 0.42 }, stuck: 5, wait: 3.4, turn: 1.1 },
+  // 마라톤 시상. fruit 등수마다 받는 감귤(1등부터), rest 그 뒤 등수가 받는 감귤
+  prize: { fruit: [10, 8, 6], rest: 5, names: ['금메달', '은메달', '동메달', '바닷바람상', '발맞춤상', '꾸준함상', '끝까지상'], cheer: '응원상', call: 2.1, roll: 2.2, hang: 2.6 },
   // 놀이 요소. reach 감귤을 줍는 거리(m), see 미션 표시가 보이는 거리(m)
   // 폰 전용 화면: 짧은 쪽이 이 폭(px)보다 작고 손가락으로 쓰면 켠다. 자막은 read + 글자 수 × readChar초 뒤에 걷히고, 미션은 mission초 동안 펼친다('천천히'는 1.7배)
   phone: { under: 600, read: 2.6, readChar: 0.1, mission: 6 },

@@ -7,6 +7,7 @@ import { sfx } from './sfx.js';
 import { drivePractice } from './drive.js';
 import { GAMES } from './games.js';
 import { createParts } from './parts.js';
+import { MAIN } from './scenes/index.js';
 
 // 놀이 요소: 길 위의 감귤 모으기, 장면마다 미션 하나, 도장, 여행 사진. 놓쳐도 실패가 아니고 '이어진 길' 점수와 따로 센다.
 const $ = (id) => document.getElementById(id), wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -21,7 +22,7 @@ function marker() {
 /** 폰에는 없는 글쇠 이름을 화면 단추 이름으로 바꾸고, 키보드 설명은 뺀다 */
 const touchWords = (how) => (document.body.classList.contains('phone') ? how.filter(([k]) => k !== '키보드').map(([k, t]) => [{ E: '단추', Esc: '나가기', '1 2 3': '고르기', 화살표: '자리', 엔터: '놓기' }[k] || k, t]) : how);
 export function createPlay({ S, C, ui, me, chapters, wear, shoot }) {
-  const P = C.play, api = {}, total = FRUIT.flat().length; const won = new Set(); let fruit = 0, picked = 0, stamps = new Set(), photos = new Map(), spots = [], fruits = [], pins = [], count = 0, near = null, busy = false, m = null, at = -1, world = null, toastT = 0, leaving = [];
+  const quests = chapters.map((c, i) => c.mission || MISSIONS[i]), P = C.play, api = {}, total = FRUIT.flat().length, places = () => MAIN + (window.__game?.tour.seen.size || 0), main = () => [...stamps].filter((i) => i < MAIN).length; let taken = {}; const won = new Set(); let fruit = 0, picked = 0, stamps = new Set(), photos = new Map(), spots = [], fruits = [], pins = [], count = 0, near = null, busy = false, m = null, at = -1, world = null, toastT = 0, leaving = [];
   const ctx = {
     count: () => count, wear, game: (id) => game(id), shop: (kind) => window.__game.gear.open(kind), toast: (t) => api.toast(t), photo: () => api.photo(),
     async ask(text, items) { const back = S.mode; S.mode = 'dialog'; S.speed = 0; const a = await ui.ask(text, items); S.mode = back === 'dialog' ? 'drive' : back; return a; },
@@ -70,7 +71,7 @@ export function createPlay({ S, C, ui, me, chapters, wear, shoot }) {
   const goal = () => (m.clues ? m.clues[Math.min(count, m.clues.length - 1)] : m.goal);
   function draw() {
     const all = stamps.has(at); $('quest').classList.toggle('done', all); $('questTitle').textContent = m.title; $('questGoal').textContent = all ? `완료! ${m.done}` : goal(); $('questWhere').textContent = all ? '' : m.where; $('questCount').textContent = `${Math.min(count, m.need)}/${m.need}`;
-    $('fruitCount').textContent = fruit; $('stampCount').textContent = stamps.size;
+    $('fruitCount').textContent = fruit; $('stampCount').textContent = stamps.size; document.querySelectorAll('.of').forEach((o) => { o.textContent = Math.max(places(), stamps.size); });
   }
   function fill() { count++; if (count >= m.need && !stamps.has(at)) { stamps.add(at); sfx('stamp'); if (!parts.full) { parts.gain(); setTimeout(() => api.toast('부품을 하나 받았어요! ' + (document.body.classList.contains('phone') ? '메뉴에서 ' : '') + '‘부품 달기’를 누르면 휠체어가 좋아져요.'), 2600); } $('stampPop').textContent = m.title; $('stampPop').hidden = false; clearTimeout(fill.t); fill.t = setTimeout(() => { $('stampPop').hidden = true; }, P.stampSec * 1000); } else sfx('ok'); draw(); }
 
@@ -78,10 +79,10 @@ export function createPlay({ S, C, ui, me, chapters, wear, shoot }) {
   Object.defineProperties(api, Object.getOwnPropertyDescriptors({
     get state() { return { fruit, picked, stamps: stamps.size, photos: photos.size, count, spots: spots.length, near: near?.label || '' }; }, get fruit() { return fruit; }, /** 감귤을 쓴다. 모자라면 false */ pay(n) { if (fruit < n) return false; fruit -= n; draw(); return true; }, earn(n) { fruit += n; picked += n; draw(); }, stamp() { if (count < m.need) { count = m.need - 1; fill(); } }, get spots() { return spots; }, get mission() { return m; }, get busy() { return busy; },
     game, parts, playing: null, now: null, get won() { return won.size; },
-    reset() { parts.reset(); won.clear(); fruit = picked = 0; stamps = new Set(); photos = new Map(); },
+    reset() { parts.reset(); won.clear(); fruit = picked = 0; stamps = new Set(); photos = new Map(); taken = {}; }, /** 첫 화면에서는 모두 감춘다 */ hide() { clear(); $('quest').hidden = $('btnPhoto').hidden = true; },
     enter(i) {
-      clear(); at = i; m = MISSIONS[i]; count = 0; near = null; busy = false; world = S.world; leaving = []; const w = S.world, root = new THREE.Group(); w.root.add(root); const add = (...o) => root.add(...o);
-      fruits = FRUIT[i].map(([x, z]) => { const g = tangerine(); g.position.set(x, z < -32 ? w.yAfter || 0 : w.y0 || 0, z); add(g); return g; });
+      clear(); at = i; m = quests[i]; count = stamps.has(i) ? m.need : 0; near = null; busy = false; world = S.world; leaving = []; const w = S.world, root = new THREE.Group(); w.root.add(root); const add = (...o) => root.add(...o);
+      const had = taken[i] ??= new Set(); fruits = (chapters[i].fruit || FRUIT[i]).map((q, n) => [...q, n]).filter((q) => !had.has(q[2])).map(([x, z, n]) => { const g = tangerine(); g.userData.n = n; g.position.set(x, z < -32 ? w.yAfter || 0 : w.y0 || 0, z); add(g); return g; });
       spots = [...m.build(add, w), ...playSpots(i, add, w)].map((s) => { const p = marker(); p.position.set(...s.at); add(p); return { ...s, pin: p, used: false }; }); draw();
     },
     mini, card, get ctx() { return ctx; },
@@ -92,14 +93,14 @@ export function createPlay({ S, C, ui, me, chapters, wear, shoot }) {
       const s = near; if (!s || busy || S.mode !== 'drive') return false; busy = true; $('act').hidden = true; const here = at, got = await s.run(ctx); busy = false; if (here !== at) return true; if (got) { if (!s.repeat) s.used = true; fill(); } return true;
     },
     photo() {
-      if (!['drive', 'cross', 'arrive', 'finale', 'sea', 'race', 'ride', 'show'].includes(S.mode) || !chapters[S.i]) return; const src = shoot(), c = document.createElement('canvas'), k = Math.min(1, 960 / src.width); c.width = Math.round(src.width * k); c.height = Math.round(src.height * k); c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
-      photos.set(S.i, c.toDataURL('image/jpeg', 0.86)); sfx('shutter'); const p = $('snap'); p.querySelector('img').src = photos.get(S.i); p.querySelector('span').textContent = `${chapters[S.i].title} 사진을 남겼어요 (${photos.size}/${chapters.length})`; p.hidden = false; clearTimeout(api.photo.t); api.photo.t = setTimeout(() => { p.hidden = true; }, P.toastSec * 1000);
+      if (!['drive', 'cross', 'arrive', 'finale', 'sea', 'race', 'ride', 'show', 'tour'].includes(S.mode) || !chapters[S.i]) return; const src = shoot(), c = document.createElement('canvas'), k = Math.min(1, 960 / src.width); c.width = Math.round(src.width * k); c.height = Math.round(src.height * k); c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+      photos.set(S.i, c.toDataURL('image/jpeg', 0.86)); sfx('shutter'); const p = $('snap'); p.querySelector('img').src = photos.get(S.i); p.querySelector('span').textContent = `${chapters[S.i].title} 사진을 남겼어요 (${photos.size}장)`; p.hidden = false; clearTimeout(api.photo.t); api.photo.t = setTimeout(() => { p.hidden = true; }, P.toastSec * 1000);
       if (m.photo !== undefined && at === S.i && S.z < m.photo && !stamps.has(at)) { spots.forEach((s) => { if (!s.keep) s.used = true; }); fill(); }
     },
     update(dt, t) {
-      const on = S.world === world && ['drive', 'cross', 'dialog', 'arrive'].includes(S.mode); $('quest').hidden = !on; $('btnPhoto').hidden = !on; if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').hidden = true; } if (!on) { if (S.mode === 'sea' || S.mode === 'finale' || S.mode === 'race' || S.mode === 'ride' || S.mode === 'show') spots.forEach((s) => { s.pin.visible = false; }); if (!['sea', 'race', 'ride', 'show'].includes(S.mode)) $('act').hidden = true; else $('btnPhoto').hidden = false; near = null; if (S.mode === 'view') $('toast').hidden = true; return; }
+      const on = S.world === world && ['drive', 'cross', 'dialog', 'arrive'].includes(S.mode); $('quest').hidden = !on; $('btnPhoto').hidden = !on; if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').hidden = true; } if (!on) { if (S.mode === 'sea' || S.mode === 'finale' || S.mode === 'race' || S.mode === 'ride' || S.mode === 'show' || S.mode === 'tour') spots.forEach((s) => { s.pin.visible = false; }); if (!['sea', 'race', 'ride', 'show', 'tour'].includes(S.mode)) $('act').hidden = true; else $('btnPhoto').hidden = false; near = null; if (S.mode === 'view') $('toast').hidden = true; return; }
       const p = me.position;
-      for (const g of [...fruits]) { const u = g.userData.spin; if (!options.calm) { u.rotation.y = t * 1.6 + g.position.z; u.position.y = 0.72 + Math.sin(t * 2.2 + g.position.z) * 0.05; } if ((S.mode === 'drive' || S.mode === 'cross') && Math.hypot(g.position.x - p.x, g.position.z - p.z) < P.reach + parts.feel.reach) { fruits.splice(fruits.indexOf(g), 1); leaving.push({ g, u: 0 }); fruit++; picked++; sfx('pick', 4 - fruits.length); draw(); const c = $('fruitCount').parentNode; c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); } }
+      for (const g of [...fruits]) { const u = g.userData.spin; if (!options.calm) { u.rotation.y = t * 1.6 + g.position.z; u.position.y = 0.72 + Math.sin(t * 2.2 + g.position.z) * 0.05; } if ((S.mode === 'drive' || S.mode === 'cross') && Math.hypot(g.position.x - p.x, g.position.z - p.z) < P.reach + parts.feel.reach) { taken[at].add(g.userData.n); fruits.splice(fruits.indexOf(g), 1); leaving.push({ g, u: 0 }); fruit++; picked++; sfx('pick', 4 - fruits.length); draw(); const c = $('fruitCount').parentNode; c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); } }
       for (const l of [...leaving]) { l.u += dt / 0.45; l.g.position.y += dt * 2.4; l.g.scale.setScalar(Math.max(0.001, 1 - l.u)); if (l.u >= 1) { l.g.visible = false; leaving.splice(leaving.indexOf(l), 1); } }
       const full = stamps.has(at); let best = null, bd = 1e9;
       for (const s of spots) { s.update?.(dt, t, p); const open = !s.used && (s.ready ? s.ready() : true), d = Math.hypot(s.x - p.x, s.z - p.z); s.pin.visible = open && !full && Math.abs(s.z - p.z) < P.see; s.pin.rotation.y = options.calm ? 0 : t * 1.4; s.pin.position.y = s.at[1] + (options.calm ? 0 : Math.sin(t * 2.4 + s.z) * 0.07); if (open && d < s.r && d < bd) { best = s; bd = d; }
@@ -109,12 +110,12 @@ export function createPlay({ S, C, ui, me, chapters, wear, shoot }) {
     /** 여행을 마칠 때: 칭호, 도장판, 사진첩 */
     ending(cards) {
       clear();
-      const T = [[stamps.size === chapters.length, '모두의 길 지기', '도장을 모두 모았어요'], [cards >= chapters.length, '길을 잇는 기록가', '모든 곳을 기록했어요'], [picked >= total, '감귤 부자', `감귤을 ${picked}개나 모았어요`], [picked >= total / 2 && picked < total, '감귤 나들이꾼', `감귤을 ${picked}개 모았어요`], [photos.size >= 5, '길 위의 사진가', `사진을 ${photos.size}장 남겼어요`], [stamps.size >= 3 && stamps.size < chapters.length, '다정한 이웃', `미션 ${stamps.size}개를 함께했어요`]].filter((q) => q[0]); if (!T.length) T.push([1, '바람 따라 여행자', '내 속도로 표선 바다까지 왔어요']);
+      const T = [[main() === MAIN, '모두의 길 지기', '도장을 모두 모았어요'], [cards >= places(), '길을 잇는 기록가', '들른 곳을 모두 기록했어요'], [window.__game.tour.seen.size >= 3, '섬 한 바퀴 여행자', `관광지 ${window.__game.tour.seen.size}곳에 들렀어요`], [picked >= total, '감귤 부자', `감귤을 ${picked}개나 모았어요`], [picked >= total / 2 && picked < total, '감귤 나들이꾼', `감귤을 ${picked}개 모았어요`], [photos.size >= 5, '길 위의 사진가', `사진을 ${photos.size}장 남겼어요`], [stamps.size >= 3 && main() < MAIN, '다정한 이웃', `미션 ${stamps.size}개를 함께했어요`]].filter((q) => q[0]); if (!T.length) T.push([1, '바람 따라 여행자', '내 속도로 표선 바다까지 왔어요']);
       $('titles').innerHTML = T.map(([, a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join('');
-      $('stamps').innerHTML = MISSIONS.map((q, i) => `<li class="${stamps.has(i) ? 'on' : ''}"><b>${chapters[i].title}</b><span>${q.title}</span><em>${stamps.has(i) ? '도장 받음' : '다음 여행에서'}</em></li>`).join('');
+      $('stamps').innerHTML = quests.map((q, i) => (i >= MAIN && !window.__game.tour.seen.has(i) ? '' : `<li class="${stamps.has(i) ? 'on' : ''}"><b>${chapters[i].title}</b><span>${q.title}</span><em>${stamps.has(i) ? '도장 받음' : '다음 여행에서'}</em></li>`)).join('');
       $('album').innerHTML = [...photos].sort((a, b) => a[0] - b[0]).map(([i, src]) => `<figure><img src="${src}" alt="${chapters[i].title}에서 찍은 여행 사진"><figcaption>${chapters[i].title}<a href="${src}" download="제주-모두의-길-${i + 1}.jpg">저장</a></figcaption></figure>`).join('') || '<p>이번에는 사진이 없어요. 여행 중에 P 키나 사진 단추를 누르면 여기에 모입니다.</p>';
-      $('tripSum').textContent = `감귤 ${picked}개, 도장 ${stamps.size}/${chapters.length}개, 사진 ${photos.size}장, 놀이 ${won.size}가지. 함께한 보조기기: ${window.__game.gear.info.name}`;
+      $('tripSum').textContent = `감귤 ${picked}개, 도장 ${stamps.size}/${places()}개, 사진 ${photos.size}장, 놀이 ${won.size}가지. 함께한 보조기기: ${window.__game.gear.info.name}`;
     },
   }));
-  $('act').onclick = () => (S.mode === 'sea' ? window.__game.sea.act() : S.mode === 'race' ? window.__game.race.act() : S.mode === 'ride' ? true : S.mode === 'show' ? window.__game.show.act() : api.act()); $('btnPhoto').onclick = () => api.photo(); return api;
+  $('act').onclick = () => (S.mode === 'sea' ? window.__game.sea.act() : S.mode === 'race' ? window.__game.race.act() : S.mode === 'tour' ? window.__game.tour.act() : S.mode === 'ride' ? true : S.mode === 'show' ? window.__game.show.act() : api.act()); $('btnPhoto').onclick = () => api.photo(); return api;
 }

@@ -9,6 +9,13 @@ const V = THREE.Vector3, damp = (a, b, k) => a + (b - a) * Math.min(1, k), HUB =
 const pipe = (pts, r, c, seg = 20) => dye(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new V(...p)), false, 'catmullrom', 0.12), seg, r, 9), c);
 const slab = (w, h, d, c, x, y, z, rx = 0) => dye(new THREE.BoxGeometry(w, h, d).rotateX(rx).translate(x, y, z), c);
 const metal = () => once('chairMetal', () => paint(0xffffff, 0.3, { metalness: 0.65, vertexColors: true })), soft = () => once('chairSoft', () => paint(0xffffff, 0.88, { vertexColors: true, side: THREE.DoubleSide }));
+export const KIND = { gold: [0xf4bd34, 0xc98a16], silver: [0xd6dbe0, 0x939ba3], bronze: [0xc98148, 0x8d5328], sea: [0x35a7b0, 0x1d6c78] };
+export const kindOf = (n) => ['sea', 'gold', 'silver', 'bronze'][n] || 'sea';
+/** 메달. 목 아래에서 가슴까지 늘어진 파란 끈 */
+export function medalOf(kind) {
+  const [a, b] = KIND[kind];
+  return piece([...[-1, 1].map((s) => pipe([[s * 0.075, 0.5, 0.03], [s * 0.07, 0.42, 0.128], [s * 0.012, 0.275, 0.155]], 0.008, 0x2f86a6, 10)), dye(new THREE.CylinderGeometry(0.052, 0.052, 0.013, 32).rotateX(Math.PI / 2 - 0.12).translate(0, 0.23, 0.164), a), dye(new THREE.TorusGeometry(0.05, 0.007, 8, 32).rotateX(-0.12).translate(0, 0.23, 0.168), b), dye(new THREE.CylinderGeometry(0.026, 0.026, 0.018, 5).rotateX(Math.PI / 2 - 0.12).translate(0, 0.23, 0.164), b)], metal());
+}
 
 /** 쓰던 흔적: 땅에 닿는 바깥쪽은 먼지가 앉고 옆은 검은 채로, 손이 닿는 고리는 군데군데 닳았다 */
 function worn(geo, r0, r1, to, k) { const p = geo.attributes.position, c = geo.attributes.color, q = new THREE.Color(to), b = new THREE.Color(); for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), r = Math.hypot(x, y), a = Math.atan2(y, x), n = 0.55 + 0.3 * Math.sin(a * 7 + 1) * Math.sin(a * 3) + 0.15 * Math.sin(a * 31), f = THREE.MathUtils.smoothstep(r, r0, r1) * n * k; b.fromBufferAttribute(c, i).lerp(q, Math.max(0, Math.min(1, f))); c.setXYZ(i, b.r, b.g, b.b); } return geo; }
@@ -138,7 +145,7 @@ export function rider(look = {}, id = 'manual') {
   const phones = piece([dye(new THREE.TorusGeometry(0.1, 0.0095, 8, 26, Math.PI).translate(0, 0.12, 0), 0xe8762c), ...[-1, 1].map((s) => dye(new THREE.CylinderGeometry(0.04, 0.036, 0.034, 20).rotateZ(Math.PI / 2).translate(s * 0.095, 0.098, 0), 0x22282b)), ...[-1, 1].map((s) => dye(new THREE.CylinderGeometry(0.03, 0.03, 0.01, 18).rotateZ(Math.PI / 2).translate(s * 0.115, 0.098, 0), 0xe8762c))]); phones.visible = false; k.head.add(phones);
   const shades = piece([-1, 1].flatMap((s) => [dye(new THREE.SphereGeometry(0.022, 14, 10).scale(1.1, 0.85, 0.35).translate(s * 0.031, 0.104, 0.092), 0x14181a), dye(new THREE.BoxGeometry(0.005, 0.006, 0.09).translate(s * 0.076, 0.107, 0.045), 0x14181a)]), metal()); shades.visible = false; k.head.add(shades);
   const vest = lifeVest(0xffc52e); vest.visible = false; k.upper.add(vest);
-  const medal = piece([...[-1, 1].map((s) => pipe([[s * 0.075, 0.5, 0.03], [s * 0.07, 0.42, 0.128], [s * 0.012, 0.275, 0.155]], 0.007, 0x2f86a6, 10)), dye(new THREE.CylinderGeometry(0.045, 0.045, 0.012, 28).rotateX(Math.PI / 2 - 0.12).translate(0, 0.235, 0.162), 0xf2b632), dye(new THREE.TorusGeometry(0.043, 0.006, 8, 28).rotateX(-0.12).translate(0, 0.235, 0.165), 0xd98f1c)], metal()); medal.visible = false; k.upper.add(medal);
+  const medal = piece([...[-1, 1].map((s) => pipe([[s * 0.075, 0.5, 0.03], [s * 0.07, 0.42, 0.128], [s * 0.012, 0.275, 0.155]], 0.007, 0x2f86a6, 10)), dye(new THREE.CylinderGeometry(0.045, 0.045, 0.012, 28).rotateX(Math.PI / 2 - 0.12).translate(0, 0.235, 0.162), 0xf2b632), dye(new THREE.TorusGeometry(0.043, 0.006, 8, 28).rotateX(-0.12).translate(0, 0.235, 0.165), 0xd98f1c)], metal()); medal.visible = false; k.upper.add(medal); const medals = {}; let worn = null;
   const bib = textPanel([look.no || '64', '제주, 모두의 길'], { w: 0.2, h: 0.14, bg: '#ffffff', fg: '#c44a16', size: 400 }); bib.position.set(0, 0.31, 0.142); bib.rotation.x = -0.12; bib.visible = false; k.upper.add(bib);
   const shadow = contact(1.05, 1.5); all.add(beach, body, shadow);
   const GRIP = { back: 0.74, y: 0.95, z: 0.38, x: 0.195 }, BEACH = { back: 1.12, y: 0.99, z: 0.62, x: 0.17 }; let pose = null, clock = 0;
@@ -157,7 +164,7 @@ export function rider(look = {}, id = 'manual') {
     /** 귤로 꾸민 것: 바퀴 조명, 동백 깃발 */
     deco(list) { for (const n of Object.keys(DECO)) { const on = list.includes(n); if (on && !decos[n]) { decos[n] = DECO[n](); all.add(decos[n]); } if (decos[n]) decos[n].visible = on && !onBeach; } if (decos.light) { const at = cur.bigs.length ? [-1, 1].map((s) => [s * 0.34, HUB.y, HUB.z, 0.2]) : cur.roll.slice(0, 4).map(({ o, r }) => { cur.g.updateMatrixWorld(true); const v = cur.g.worldToLocal(o.getWorldPosition(new V())); return [v.x + (Math.sign(v.x) || 0) * 0.035, v.y, v.z, r * 0.78]; }); decos.light.children.forEach((m, i) => { m.visible = !!at[i]; if (at[i]) { m.position.set(...at[i].slice(0, 3)); m.scale.setScalar(at[i][3] / 0.2); } }); } decoOn = list; },
     /** 완주 메달과 가슴 번호 */
-    medal(on) { medal.visible = !!on; }, bib(on) { bib.visible = !!on; },
+    medal(on) { if (worn) worn.visible = false; medal.visible = on === true; if (typeof on === 'string') { worn = medals[on] ??= medalOf(on); worn.visible = true; k.upper.add(worn); } }, bib(on) { bib.visible = !!on; },
     beach(on) { onBeach = on; root.userData.deco(decoOn); cur.g.visible = !on; beach.visible = on; body.position.set(0, on ? -0.13 : 0, on ? 0.02 : 0); k.legs.forEach(({ s, hip, knee }) => { hip.rotation.x = on ? -1.52 : -1.5; hip.rotation.z = s * (on ? 0.03 : 0.05); knee.rotation.x = on ? 0.14 : 1.17; }); },
     vest(on) { vest.visible = !!on; },
     /** 뒤에서 미는 사람이 설 자리와 손잡이 자리(뒤로 몇 m, 높이, 좌우) */

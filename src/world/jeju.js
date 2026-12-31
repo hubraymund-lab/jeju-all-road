@@ -116,6 +116,8 @@ const treeParts = (k) => once('tangerine' + k, () => {
   const wood = []; for (let i = 0; i < 4; i++) { const a = i * 1.7 + k, c = new THREE.QuadraticBezierCurve3(new V(Math.cos(a) * 0.05, -0.02, Math.sin(a) * 0.05), new V(Math.cos(a) * 0.1, 0.45, Math.sin(a) * 0.1), new V(Math.cos(a) * 0.55, 1.05, Math.sin(a) * 0.55)); wood.push(new THREE.TubeGeometry(c, 5, i ? 0.05 : 0.075, 7)); }
   return { leaves: merge(cards), core, fruits: merge(fruits), wood: merge(wood) };
 });
+/** 길가 나무의 잎 뭉치. 가지 위에 여러 개 얹어 쓴다 */
+export const crown = (k) => { const q = treeParts(k % 3); return [[q.leaves, once('leafMat', () => leafy(leafMap(), 0.62)), true], [q.core, once('coreMat', () => paint(0x1d2f17, 1)), false]]; };
 /** 감귤나무. 낮고 둥글며 열매가 바깥 가지에 달린다. */
 export function tangerineTree(s = 1) {
   const q = treeParts((rand() * 3) | 0), g = group(mesh(q.leaves, once('leafMat', () => leafy(leafMap(), 0.62))), mesh(q.core, once('coreMat', () => paint(0x1d2f17, 1))), mesh(q.fruits, once('fruitMat', () => paint(0xf07a16, 0.48, { vertexColors: true }))), mesh(q.wood, once('woodMat', () => paint(0x5a4a3a, 0.95))), contact(2.9, 2.9));

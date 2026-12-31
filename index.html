@@ -7,7 +7,7 @@
 <meta name="description" content="휠체어를 타고 제주를 여행하며 아직 이어지지 않은 길을 잇는 게임">
 <meta property="og:type" content="website">
 <meta property="og:title" content="제주, 모두의 길">
-<meta property="og:description" content="휠체어를 타고 공항에서 표선 바다까지. 아직 이어지지 않은 길을 함께 이어 주세요.">
+<meta property="og:description" content="보조기기를 골라 공항에서 마라톤, 표선 바다까지. 아직 이어지지 않은 길을 함께 이어 주세요.">
 <meta property="og:url" content="https://hubraymund-lab.github.io/jeju-all-road/">
 <meta property="og:image" content="https://hubraymund-lab.github.io/jeju-all-road/assets/share.jpg">
 <meta property="og:image:alt" content="노을 지는 바다로 이어진 매트 위의 휠체어 이용자">
@@ -24,7 +24,7 @@
   <ol id="route" aria-label="여행 경로"></ol>
   <div class="tools">
     <button id="btnPhoto" type="button" aria-keyshortcuts="P" hidden>사진</button>
-    <button id="btnCards" type="button">기록 <b id="cardCount">0</b>/8</button>
+    <button id="btnCards" type="button">기록 <b id="cardCount">0</b>/9</button>
     <button id="btnOptions" type="button">설정</button>
   </div>
 </header>
@@ -32,8 +32,23 @@
 <aside id="quest" aria-label="미션" hidden>
   <p class="head"><b id="questTitle"></b><span id="questCount"></span></p>
   <p id="questGoal" aria-live="polite"></p><p id="questWhere"></p>
-  <p class="got"><span class="fruit">감귤 <b id="fruitCount">0</b></span><span class="seal">도장 <b id="stampCount">0</b>/8</span></p>
+  <p class="got"><span class="fruit">감귤 <b id="fruitCount">0</b></span><span class="seal">도장 <b id="stampCount">0</b>/9</span></p>
+  <button type="button" id="btnPart" hidden>부품 달기 <b>0</b><kbd>U</kbd></button>
 </aside>
+<section id="race" aria-label="달리기" hidden>
+  <p class="head"><b id="raceTitle">배리어프리 마라톤</b><span id="raceKm"></span></p>
+  <div id="raceBar" aria-hidden="true"><i></i></div>
+  <p id="raceGoal" aria-live="polite"></p><ol id="raceStars" aria-label="달리며 얻은 별"></ol>
+  <div class="wind"><span id="raceWindText">신바람</span><b aria-hidden="true"><i id="raceWind"></i></b></div>
+</section>
+<section id="sea" aria-label="물놀이" hidden>
+  <p class="head"><b id="seaTitle"></b><span id="seaCount"></span></p>
+  <p id="seaGoal" aria-live="polite"></p><ul id="seaList"></ul><p id="seaKeys"></p>
+  <button type="button" id="seaQuit">그만하기</button>
+</section>
+<figure id="tube" hidden><div id="tubeBox"></div><figcaption>공연 성산한마음민속회 · 영상 <a href="https://www.youtube.com/watch?v=SK-WnHeAs2M&t=1131s" target="_blank" rel="noopener">마중물 TV (유튜브)</a></figcaption></figure>
+<section id="lyric" aria-live="polite" hidden><i id="lyBeat" aria-hidden="true"></i><span id="lyWho"></span><p id="lySong"></p><p id="lyMean"></p></section>
+<p id="racePop" role="status" hidden></p><div id="wind" aria-hidden="true"></div>
 <p id="toast" role="status" aria-live="polite" hidden></p>
 <p id="stampPop" role="status" hidden></p>
 <div id="snap" hidden><img alt="방금 찍은 사진"><span></span></div>
@@ -52,15 +67,16 @@
 <div id="pad" hidden>
   <button type="button" data-key="left" aria-label="왼쪽으로">←</button>
   <button type="button" data-key="right" aria-label="오른쪽으로">→</button>
+  <button type="button" data-key="down" aria-label="아래로 내려가기" class="dive">↓</button>
   <button type="button" data-key="up" aria-label="앞으로 가기" class="go">앞으로</button>
 </div>
 
 <section id="title" class="screen">
   <div>
     <h1>제주,<br>모두의 길</h1>
-    <p>휠체어를 타고 공항에서 표선 바다까지.<br>아직 이어지지 않은 길을 만나면, 함께 이어 주세요.</p>
+    <p>휠체어를 타고 공항에서 마라톤 길을 지나 표선 바다까지.<br>아직 이어지지 않은 길을 만나면, 함께 이어 주세요.</p>
     <div class="row"><button id="btnStart" type="button" class="primary" disabled>길을 준비하고 있어요…</button><button id="btnCompareAll" type="button" data-compare="all" disabled>전후 비교만 보기</button><button id="btnTitleOptions" type="button">설정</button></div>
-    <p class="note">방향키나 W·A·S·D로 움직이고 숫자 1·2·3으로 고릅니다. C를 누르면 지금의 길과 이어진 길을 견주어 봅니다. 노란 표시에 다가가면 E로 미션을 하고, P로 사진을 찍습니다. 폰에서는 화면 버튼을 누르세요.<br>장면과 장벽은 이야기를 위한 설정이며 실제 장소의 상태와 다를 수 있습니다.</p>
+    <p class="note">방향키나 W·A·S·D로 움직이고 숫자 1·2·3으로 고릅니다. C를 누르면 지금의 길과 이어진 길을 견주어 봅니다. 노란 표시에 다가가면 E로 미션과 놀이를 하고, P로 사진을 찍고, U로 부품을 답니다. 폰에서는 화면 버튼을 누르세요.<br>장면과 장벽은 이야기를 위한 설정이며 실제 장소의 상태와 다를 수 있습니다.</p>
   </div>
 </section>
 
@@ -69,6 +85,12 @@
 <dialog id="mini" aria-labelledby="miniTitle" aria-describedby="miniText">
   <h2 id="miniTitle"></h2><p id="miniText"></p><div id="miniBody"></div><p id="miniSay" role="status" aria-live="polite"></p>
   <button type="button" id="miniStop">그만하고 여행 계속하기</button>
+</dialog>
+
+<dialog id="gear" aria-labelledby="gearTitle" aria-describedby="gearText">
+  <h2 id="gearTitle"></h2><p id="gearText"></p><p id="gearWallet" aria-live="polite" hidden></p>
+  <div id="gearList"></div><p id="gearSay" role="status" aria-live="polite"></p>
+  <div class="row"><button type="button" id="gearBuy" hidden></button><button type="button" id="gearOk" class="primary"></button></div>
 </dialog>
 
 <dialog id="options" aria-labelledby="optTitle">

@@ -1,3 +1,4 @@
+import { atCenter } from '../world/terminal.js';
 import * as THREE from 'three';
 import * as K from '../world/props.js';
 import * as M from '../world/hall.js';
@@ -16,8 +17,9 @@ export default {
   build() {
     const root = new THREE.Group(), wall = paint(0xe9e2d3, 0.9), stone = surface('basalt', 1, 1, { roughness: 1, color: 0xffffff, emissive: 0x2a2622, emissiveIntensity: 0.8 });
     root.add(K.slab('paving', 14, 46, 0, 0, -9, 2.4), K.slab('grass', 400, 260, 0, -0.03, -60, 6), K.slab('wood', 11, 36, 0, Y, FZ - 18, 2.6, { roughness: 0.55 }));
-    for (const x of [-1, 1]) root.add(K.at(K.stoneWall(26, 1), x * 7, 0, -12), K.silverGrass(K.alongWall(x * 8, 0, -24, 9)), K.at(K.hareubang(2.5), x * 3.9, 0, -24, -x * 0.3));
-    for (const [x, z] of [[-10, -8], [10, -4], [-11, -22], [12, -20], [-14, -15], [15, -12]]) root.add(K.at(K.tangerineTree(1.5), x, 0, z));
+    root.add(K.at(K.stoneWall(6, 1), -7, 0, -2), K.at(K.stoneWall(10.5, 1), -7, 0, -19.6), K.at(K.stoneWall(26, 1), 7, 0, -12)); for (const x of [-1, 1]) root.add( K.silverGrass(K.alongWall(x * 8, x < 0 ? -15 : 0, -24, 9)), K.at(K.hareubang(2.5), x * 3.9, 0, -24, -x * 0.3));
+    for (const [x, z] of [[10, -4], [-11, -22], [12, -20], [-15, -17], [15, -12]]) root.add(K.at(K.tangerineTree(1.5), x, 0, z));
+    const shop = atCenter('제주 보조공학센터', 'tech', 0x3c5a86); root.add(K.at(shop, -7.4, 0, -10, Math.PI / 2));
     // 정면 벽: 가운데 문(폭 2.6)과 오른쪽 옆문(폭 1.3)
     const T = 0.35, H = 4.4, wallSeg = (x0, x1, y0, y1) => root.add(M.tiled(x1 - x0, y1 - y0, T, stone, (x0 + x1) / 2, (y0 + y1) / 2, FZ));
     wallSeg(-12, -1.3, 0, H); wallSeg(1.3, 3.05, 0, H); wallSeg(4.35, 12, 0, H); wallSeg(-1.3, 1.3, Y + 2.5, H); wallSeg(3.05, 4.35, Y + 2.3, H); wallSeg(-1.3, 1.3, 0, Y - 0.02); wallSeg(3.05, 4.35, 0, Y - 0.02);
@@ -48,7 +50,7 @@ export default {
     const helpBits = K.group(K.ramp(1.1, [0, 0.02, -28], [0, Y + 0.03, FZ + 0.2], paint(0xbfc5c4, 0.45, { metalness: 0.5 })), K.box(0.05, 2.45, 0.82, surface('wood', 0.4, 1), -0.48, Y + 1.23, FZ + 0.45));
     const help = K.group(guide, helpBits), leaf = barrier.children[4], knob = barrier.children[5];
     const v1 = K.at(K.person({ wear: 'dress', top: 0xe0a030 }), -2.6, Y, -44, -2), v2 = K.at(K.person({ height: 1.2 }), 2.3, Y, -52.6, 2); root.add(v1, v2, barrier, fixed, help);
-    return { root, barrier, fixed, help, wet: { puddles: [[-2.7, -9, 1.4, 2.2], [2.9, -14, 1.5, 2.3], [-1.7, -19, 1.1, 1.7], [3.2, -22, 1.2, 1.5]] }, yAfter: Y, bounds: [-2.1, 2.1], indoorFrom: FZ, keyFrom: FZ - 6.5, roof: [ceil], keepBarrier: true,
+    return { root, shopStaff: shop.userData.staff, barrier, fixed, help, wet: { puddles: [[-2.7, -9, 1.4, 2.2], [2.9, -14, 1.5, 2.3], [-1.7, -19, 1.1, 1.7], [3.2, -22, 1.2, 1.5]] }, yAfter: Y, bounds: [-2.1, 2.1], indoorFrom: FZ, keyFrom: FZ - 6.5, roof: [ceil], keepBarrier: true,
       onHelp() { leaf.visible = knob.visible = false; barrier.children[0].visible = barrier.children[1].visible = false; },
       paths: { detour: [{ x: 3.7, z: -26 }, { x: 3.7, z: -27.1, y: 0 }, { x: 3.7, z: FZ + 0.25, y: Y }, { x: 3.6, z: -33 }, { x: 0.8, z: -35 }], help: [{ x: 0, z: -28, y: 0 }, { x: 0, z: FZ + 0.2, y: Y }, { x: 0, z: -34.5 }], record: [{ x: 0, z: -27, y: 0 }, { x: 0, z: FZ + 0.25, y: Y }, { x: 0, z: -34.5 }] },
       update(dt, t, p) { const open = Math.abs(p.z - FZ) < 4 ? 1.2 : 0; dl.position.x += (-0.64 - open - dl.position.x) * Math.min(1, dt * 3); dr.position.x += (0.64 + open - dr.position.x) * Math.min(1, dt * 3); guide.userData.wave(t); K.standing([v1, v2], t, dt, p); } };

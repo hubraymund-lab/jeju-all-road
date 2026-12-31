@@ -20,7 +20,7 @@ export const at = (o, x = 0, y = 0, z = 0, ry = 0) => { o.position.set(x, y, z);
 /** 바닥판. 윗면이 y에 오도록 놓는다. */
 export function slab(name, w, d, x, y, z, tile = 2, extra) {
   const m = mesh(new THREE.BoxGeometry(w, 0.3, d), surface(name, w / tile, d / tile, extra), x, y - 0.15, z);
-  m.castShadow = false; hideInMirror(m); if (name !== 'mat' && name !== 'wood' && name !== 'deck') wetGround(m, { grass: 1, sand: 0.6, gravel: 0.7, paving: 0.4 }[name] ?? 0.2); return m;
+  m.userData.ground = { name, w, d }; m.castShadow = false; hideInMirror(m); if (name !== 'mat' && name !== 'wood' && name !== 'deck') wetGround(m, { grass: 1, sand: 0.6, gravel: 0.7, paving: 0.4 }[name] ?? 0.2, 0, name === 'sand' ? 1 : 0); return m;
 }
 /** 점 a에서 b까지 이어지는 경사판 */
 export function ramp(w, a, b, mat) {

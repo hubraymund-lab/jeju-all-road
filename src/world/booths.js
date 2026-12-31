@@ -116,15 +116,18 @@ export function booth(name, w = 3) {
 }
 
 /** 접근성 매니저: 주황 조끼에 반사띠, 등에 이름표. 먼저 묻고, 허락을 받으면 휠체어를 민다. */
-export function accessManager() {
-  const p = person({ top: 0x33424a, bottom: 0x2e3440, wear: 'shirt', pattern: 'plain', long: true, hat: 'cap', height: 1.74, style: 'short', pack: null, big: 1, cane: false }), k = p.userData.kit, O = new THREE.Color(0xff6a13), W = new THREE.Color(0xf3f6ea), vest = (a, y) => ((y > 0.03 && y < 0.075) || (y > 0.2 && y < 0.245) || (y > 0.25 && Math.abs(Math.abs(Math.sin(a)) - 0.62) < 0.13) ? W : Math.cos(a) > 0.985 ? new THREE.Color(0x2b2f31) : O);
-  const rows = [[-0.12, 0.186, 0.136], [-0.1, 0.19, 0.139], [0.02, 0.181, 0.135], [0.12, 0.168, 0.125, 0.004], [0.24, 0.18, 0.134, 0.008], [0.35, 0.192, 0.131, 0.004], [0.42, 0.19, 0.115], [0.462, 0.166, 0.1, -0.004], [0.49, 0.11, 0.084, -0.006]], fine = []; for (let i = 1; i < rows.length; i++) for (let j = 0; j < 6; j++) fine.push([0, 1, 2, 3].map((q) => (rows[i - 1][q] || 0) + ((rows[i][q] || 0) - (rows[i - 1][q] || 0)) * j / 6)); fine.push(rows.at(-1));
-  k.upper.add(new THREE.Mesh(piece([loft(fine, vest, 60)]).geometry, paint(0xffffff, 0.75, { vertexColors: true, side: THREE.DoubleSide, emissive: 0xff5a00, emissiveIntensity: 0.08 }))); k.upper.children.at(-1).castShadow = true;
-  const tag = textPanel(['접근성', '매니저'], { w: 0.27, h: 0.13, bg: '#ffffff', fg: '#b4400a', size: 210 }); tag.position.set(0, 0.145, -0.142); tag.rotation.y = Math.PI; k.upper.add(tag);
+export function accessManager(look = {}) {
+  const p = person({ top: 0x33424a, bottom: 0x2e3440, wear: 'shirt', pattern: 'plain', long: true, hat: 'cap', height: 1.74, style: 'short', pack: null, big: 1, cane: false, elder: false, face: 'face-mgr', hairdo: 'short+', body: 'body-mgr', hair: 0x1d1815, ...look }), k = p.userData.kit;
+  const tag = textPanel(['접근성', '매니저'], { w: 0.27, h: 0.13, bg: '#ffffff', fg: '#b4400a', size: 210 }); tag.position.set(0, 0.3, -0.146); tag.rotation.y = Math.PI; k.upper.add(tag);
   const S = { mode: 'wait', t: 0, home: new V(), from: new V() }, to = new V(), turn = (a, b, f) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * f; let step = 0, vel = 0; const last = new V();
   p.userData.join = () => { S.mode = 'come'; S.t = 0; S.from.copy(p.position); };
   p.userData.part = () => { if (S.mode === 'push') { S.mode = 'bye'; S.t = 0; S.from.copy(p.position); } };
-  p.userData.mode = () => S.mode;
+  p.userData.mode = () => S.mode; p.userData.stoop = 0;
+  /** 정해진 곳을 차례로 걷는다. 도착하면 true. pts = [[x, z], …] */
+  p.userData.route = (pts, dt, speed = 1.15, ground) => { S.mode = 'route'; const q = pts[0]; if (!q) { p.userData.walk(step, 0); return true; } const dx = q[0] - p.position.x, dz = q[1] - p.position.z, d = Math.hypot(dx, dz), v = speed * dt; if (d > 0.02) p.rotation.y = turn(p.rotation.y, Math.atan2(dx, dz), Math.min(1, dt * 9)); if (d <= v) { p.position.x = q[0]; p.position.z = q[1]; pts.shift(); } else { p.position.x += dx / d * v; p.position.z += dz / d * v; } if (ground) p.position.y = ground(p.position.z); step += dt * speed * 3.7; p.userData.walk(step, speed * 0.24); k.head.rotation.y *= 0.9; return false; };
+  /** 두 손을 앞으로 내밀어 일한다. k: 얼마나, y: 손 높이(땅에서), z: 앞으로, kneel: 한쪽 무릎을 굽혀 앉기 */
+  p.userData.hands = (n, y = 0.9, z = 0.35, kneel = 0) => { const h = k.root.scale.y, low = Math.min(1, Math.max(0, (0.95 - y) / 0.75)) * n, drop = kneel ? 0.44 * n : low * 0.22; k.hips.position.y = 0.9 - drop; k.upper.rotation.set(n * (kneel ? 0.22 : 0.1 + low * 0.95), 0, 0); k.legs.forEach(({ s, hip, knee }) => { const b = kneel ? n : low * 0.55; hip.rotation.x = -b * (kneel ? (s > 0 ? 1.45 : 0.35) : 0.75); knee.rotation.x = b * (kneel ? (s > 0 ? 1.5 : 1.75) : 1.3); }); if (!n) { k.arms.forEach(({ s, sh, el }) => { sh.rotation.set(0.04, 0, s * 0.1); el.rotation.x = -0.22; }); return; } const c = Math.cos(k.upper.rotation.x), q = Math.sin(k.upper.rotation.x), Y = y / h - k.hips.position.y, Z = z / h + low * (kneel ? 0 : 0.12); k.arms.forEach((a) => { reach(a, a.s * 0.13, Y * c + Z * q, Z * c - Y * q); a.el.rotation.z = 0; }); k.head.rotation.x = 0.1; };
+  p.userData.face = (yaw, dt) => { p.rotation.y = turn(p.rotation.y, yaw, Math.min(1, dt * 7)); };
   /** 계산대 뒤에 서 있는 매니저: 가까이 오면 손을 흔든다 */
   p.userData.greet = (t, near) => { p.userData.idle(t); if (near && t % 9 < 5) p.userData.wave(t); else k.arms[1].sh.rotation.set(0.04, 0, 0.1), k.arms[1].el.rotation.set(-0.22, 0, 0); };
   /** me: 주인공. 손잡이 바로 뒤에 서서 두 손을 손잡이에 얹고 함께 걷는다 */
@@ -133,14 +136,14 @@ export function accessManager() {
   p.userData.stand = (x, y, z, ry = 0, hold = false) => { S.mode = 'wait'; S.hold = hold; k.arms[0].sh.rotation.set(0.04, 0, -0.1); k.arms[0].el.rotation.set(-0.22, 0, 0); k.upper.rotation.set(0, 0, 0); k.legs.forEach(({ hip, knee }) => { hip.rotation.x = -0.02; knee.rotation.x = 0.04; }); p.position.set(x, y, z); p.rotation.y = ry; };
   p.userData.update = (dt, t, me, ground) => {
     const G = me.userData.grip; S.t += dt; last.copy(p.position); k.upper.rotation.z = 0;
-    if (S.mode === 'wait') { p.userData.idle(t); p.userData.look(me.position, dt); const d = p.position.distanceTo(me.position); if (d < 11 || S.hold) p.userData.wave(t); if (!S.hold) p.rotation.y = turn(p.rotation.y, Math.atan2(me.position.x - p.position.x, me.position.z - p.position.z), Math.min(1, dt * 2)); return; }
+    if (S.mode === 'wait') { if (S.hold === 'busy') return; p.userData.idle(t); p.userData.look(me.position, dt); const d = p.position.distanceTo(me.position); if (d < 11 || S.hold) p.userData.wave(t); if (!S.hold) p.rotation.y = turn(p.rotation.y, Math.atan2(me.position.x - p.position.x, me.position.z - p.position.z), Math.min(1, dt * 2)); return; }
     const back = to.set(0, 0, G.back).applyQuaternion(me.quaternion).add(me.position), yaw = me.rotation.y + Math.PI;
     if (S.mode === 'come') { const u = Math.min(1, S.t / 1.7), side = Math.sin(u * Math.PI) * 0.9; p.position.lerpVectors(S.from, back, u * u * (3 - 2 * u)); p.position.x += side * Math.sign(S.from.x - back.x || 1); const vx = p.position.x - last.x, vz = p.position.z - last.z; if (u < 0.85 && Math.hypot(vx, vz) > 1e-4) p.rotation.y = turn(p.rotation.y, Math.atan2(vx, vz), Math.min(1, dt * 8)); else p.rotation.y = turn(p.rotation.y, yaw, Math.min(1, dt * 10)); if (u >= 1) S.mode = 'push'; }
     else if (S.mode === 'push') { p.position.copy(back); p.rotation.y = turn(p.rotation.y, yaw, Math.min(1, dt * 12)); }
     else { const u = Math.min(1, S.t / 1.4), e = u * u * (3 - 2 * u); p.position.set(S.from.x + 1.55 * e, S.from.y, S.from.z + 0.2 * e); p.rotation.y = turn(p.rotation.y, Math.atan2(me.position.x - p.position.x, me.position.z - 1 - p.position.z), Math.min(1, dt * 4)); }
     if (ground) p.position.y = ground(p.position.z);
     vel += (Math.hypot(p.position.x - last.x, p.position.z - last.z) / Math.max(dt, 1e-3) - vel) * Math.min(1, dt * 8); step += dt * Math.min(vel, 3) * 3.7; p.userData.walk(step, Math.min(0.46, vel * 0.22)); if (S.mode !== 'push') { k.arms[1].sh.rotation.set(-Math.sin(step) * Math.min(0.3, vel * 0.16), 0, 0.1); k.arms[1].el.rotation.set(-0.3, 0, 0); } k.head.rotation.y *= 0.9;
-    if (S.mode === 'push') { k.upper.rotation.x = 0.13 + Math.min(0.1, vel * 0.04); k.upper.rotation.y = 0; const n = Math.sin(k.upper.rotation.x), c = Math.cos(k.upper.rotation.x), h = k.root.scale.y; for (const a of k.arms) { const y = (G.y + me.position.y - p.position.y) / h - k.hips.position.y, z = (G.back - G.z) / h; reach(a, a.s * G.x / h, y * c + z * n, z * c - y * n); a.el.rotation.z = 0; } k.head.rotation.x = 0.05; }
+    if (S.mode === 'push') { const st = p.userData.stoop; k.hips.position.y -= st * 0.2; if (st) k.legs.forEach(({ hip, knee }) => { hip.rotation.x -= st * 0.62; knee.rotation.x += st * 1.1; }); k.upper.rotation.x = 0.13 + Math.min(0.1, vel * 0.04) + st * 0.34; k.upper.rotation.y = 0; const n = Math.sin(k.upper.rotation.x), c = Math.cos(k.upper.rotation.x), h = k.root.scale.y; for (const a of k.arms) { const y = (G.y + me.position.y - p.position.y) / h - k.hips.position.y, z = (G.back - G.z) / h; reach(a, a.s * G.x / h, y * c + z * n, z * c - y * n); a.el.rotation.z = 0; } k.head.rotation.x = 0.05; }
     else if (S.mode === 'bye' && S.t > 1) p.userData.wave(t);
   };
   return p;

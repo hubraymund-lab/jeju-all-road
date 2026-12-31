@@ -1,8 +1,11 @@
 import * as THREE from 'three';
+import { setAir } from './world/air.js';
+import { dress, thinOut, WIND } from './world/scatter.js';
 import { CONFIG as C } from './config.js';
 import chapters from './scenes/index.js';
 import { rider } from './world/wheelchair.js';
 import { reseed, loadSurfaces } from './world/materials.js';
+import { loadPeople } from './world/cast.js';
 import { createMirror } from './world/ground.js';
 import { oreums } from './world/props.js';
 import { createSky, preloadSky } from './world/sky.js';
@@ -12,8 +15,12 @@ import { createUI, options } from './ui.js';
 import { createCompare } from './compare.js';
 import { createPlay } from './play.js';
 import { createSea } from './sea.js';
+import { createGear } from './gear.js';
+import { createShow } from './show.js';
+import { createRace } from './race.js';
+import { createRide } from './ride.js';
 
-await loadSurfaces();
+await Promise.all([loadSurfaces(), loadPeople()]);
 const canvas = document.getElementById('stage');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 const ratios = C.quality.ratios.filter((r) => r < devicePixelRatio); ratios.unshift(Math.min(devicePixelRatio, C.quality.ratios[0]));
@@ -37,7 +44,7 @@ const pos = new THREE.Vector3(), camPos = new THREE.Vector3(), look = new THREE.
 const ui = createUI({ chapters, onStart: start, onAgain: start, onOptions: () => {}, onCompare: (what) => { if (what === 'all') compare.open(true); else if (what === 'close') compare.close(); else if (what === 'prev' || what === 'next') compare.go(S.i + (what === 'next' ? 1 : -1)); else if (S.mode === 'view') compare.show(what === 'then'); else if (S.mode === 'drive') compare.open(false, what === 'then'); } });
 const wear = (k, v) => { me.userData[k](v); S.wear[k] = v; };
 
-function dispose(root) { root.traverse((o) => { o.geometry?.dispose(); for (const m of [].concat(o.material || [])) { if (m.map && !m.map.userData.shared) m.map.dispose(); m.dispose(); } if (o.isInstancedMesh) o.dispose(); }); scene.remove(root); }
+function dispose(root) { root.traverse((o) => { o.geometry?.dispose(); for (const m of [].concat(o.material || [])) { if (m.map && !m.map.userData.shared) m.map.dispose(); m.dispose(); } if (o.isInstancedMesh) o.dispose(); o.skeleton?.dispose(); }); scene.remove(root); }
 // 시간대 i와 i+1 사이를 k만큼 섞는다. 해의 위치와 사진은 그대로 두고 색과 세기만 저문다.
 const tA = new THREE.Color(), tB = new THREE.Color();
 function timeAt(i, k) {
@@ -48,13 +55,13 @@ function timeAt(i, k) {
 function aim({ elev, azim }) { const e = THREE.MathUtils.degToRad(elev), a = THREE.MathUtils.degToRad(azim); sun.position.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)); }
 /** 실내에서는 해 대신 천장 조명이 그림자를 만든다. 문턱에서 잠깐 어두워지는 사이에 바꾼다. */
 function keyLight(dt) {
-  const w = S.world, L = C.light.indoor, want = w.keyFrom !== undefined && S.z < w.keyFrom;
+  const w = S.world, L = C.light.indoor, want = (w.keyFrom !== undefined && S.z < w.keyFrom) || (w.keyUntil !== undefined && S.z > w.keyUntil);
   if (want !== S.indoor) { S.dim = Math.max(0, S.dim - dt * 2.5); if (S.dim === 0) { S.indoor = want; aim(want ? L : C.time[S.i]); w.roof?.forEach((o) => { o.castShadow = !want; }); } } else S.dim = Math.min(1, S.dim + dt * 2.5);
   if (S.indoor) sun.color.set(L.color); else sun.color.copy(S.sunColor); sun.intensity = (S.indoor ? L.power : S.sunPower) * S.dim; sun.shadow.radius = S.indoor ? L.soft : C.light.shadowSoft;
 }
 function setTime(i) {
   const t = C.time[i]; aim(t);
-  S.dusk = -1; post.set(C.bloom.strength * (t.bloom ?? 1)); hemi.color.set(0xffffff); scene.environmentIntensity = t.env; tint(0, false);
+  S.dusk = -1; post.grade(C.look[i]); post.set(C.bloom.strength * (t.bloom ?? 1)); hemi.color.set(0xffffff); scene.environmentIntensity = t.env; tint(0, false);
   if (C.time[i + 1]) preloadSky(C.time[i + 1].file);
   return sky.use(timeAt(i, 0));
 }
@@ -62,22 +69,31 @@ function tint(k, soft = true) {
   if (soft && Math.abs(k - S.dusk) < 0.004) return; S.dusk = k; const t = timeAt(S.i, k);
   sky.apply(t, false); S.sunColor.set(t.sun); S.sunPower = t.power; hemi.groundColor.copy(sky.haze).multiplyScalar(0.5);
 }
+/** 공기: 해의 방향과 색, 땅에 깔린 안개. 실내에서는 걷힌다 */
+const toSun = new THREE.Vector3();
+function breathe(dt, inside) { const L = C.look[S.i], T = C.time[S.i], e = THREE.MathUtils.degToRad(T.elev), a = THREE.MathUtils.degToRad(T.azim); toSun.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)); S.airy = (S.airy ?? 1) + ((inside ? 0 : 1) - (S.airy ?? 1)) * Math.min(1, dt * 2); setAir({ dir: toSun, color: S.sunColor, glow: L.glow * S.airy, mist: L.mist * S.airy, high: L.high }); }
+/** 지붕 아래인가. pad만큼 더 들어가야 참 */
+const indoors = (w, pad = 0) => !!w && ((w.indoorFrom !== undefined && S.z < w.indoorFrom - pad) || (w.indoorUntil !== undefined && S.z > w.indoorUntil + pad));
 /** 물속 빛: 위에서 내려오는 푸른 빛과 가까운 안개 */
-function under(on) { if (!!S.under === on) return; S.under = on; if (on) aim({ elev: 72, azim: 20 }); else relight(); }
-function dive() { const U = C.sea.under; scene.fog.color.set(U.fog); scene.fog.near = U.near; scene.fog.far = U.far; S.dusk = -1; sun.color.set(U.sun); sun.intensity = U.power; scene.environmentIntensity = U.env; hemi.color.set(0xbff4ee); hemi.groundColor.set(0x2c8f94); hemi.intensity = U.fill; }
+function under(on) { if (!!S.under === on) return; S.under = on; post.grade(on ? C.sea.under.look : C.look[S.i]); if (on) aim({ elev: 72, azim: 20 }); else relight(); }
+function dive() { const U = C.sea.under; setAir({ dir: toSun.set(0.12, 0.95, -0.28), color: S.sunColor.set(0x9ff0e0), glow: 0.35 }); scene.fog.color.set(U.fog); scene.fog.near = U.near; scene.fog.far = U.far; S.dusk = -1; sun.color.set(U.sun); sun.intensity = U.power; scene.environmentIntensity = U.env; hemi.color.set(0xbff4ee); hemi.groundColor.set(0x2c8f94); hemi.intensity = U.fill; }
 /** keep이면 지금 장면을 지우지 않고 치워만 둔다(전후 비교를 보고 돌아올 때 쓴다) */
-function load(i, keep) {
+function load(i, keep, make = chapters[i].build) {
   if (S.world) { if (keep) scene.remove(S.world.root); else dispose(S.world.root); }
-  reseed(1000 + i * 77); S.i = i; S.world = chapters[i].build(); const w = S.world; if (!w.openSea) w.root.add(oreums()); scene.add(w.root); mirror.set(w.wet); w.fixed.visible = w.help.visible = false; w.barrier.visible = true; S.solids = solids(w.root); w.casters = casters(w); thin(true); S.zoom = 1; S.kick = S.kickV = 0;
+  reseed(1000 + i * 77); S.i = i; S.world = make === chapters[i].build ? chapters[i].build() : make(); const w = S.world; w.bits = dress(w, post.on ? (Math.min(innerWidth, innerHeight) < 560 ? C.scatter.small : C.scatter.full) : C.scatter.lite); if (!w.openSea && !w.noHills) w.root.add(oreums()); scene.add(w.root); mirror.set(w.wet); w.fixed.visible = w.help.visible = false; w.barrier.visible = true; S.solids = solids(w.root); w.casters = casters(w); thin(true); S.zoom = 1; S.kick = S.kickV = 0;
   Object.assign(S, { x: 0, z: 2, y: w.y0 || 0, yaw: 0, camYaw: 0, slope: 0, speed: 0, crossed: false, path: null, bump: 0 });
-  me.visible = true; for (const k of ['headphones', 'beach', 'shades', 'pushed', 'carry', 'vest', 'pose']) wear(k, false); me.userData.transfer(); S.skyReady = setTime(i); relight(); ui.chapter(i); updateCamera(1, true);
+  me.visible = true; for (const k of ['headphones', 'beach', 'shades', 'pushed', 'carry', 'vest', 'pose', 'medal', 'bib']) wear(k, false); S.skyReady = setTime(i); relight(); breathe(9, false); ui.chapter(i); updateCamera(1, true);
 }
 function relight() { hemi.color.set(0xffffff); aim(C.time[S.i]); S.indoor = false; S.dim = 0; keyLight(0); S.dim = 1; keyLight(0); S.dusk = -1; }
 const compare = createCompare({ S, C, scene, camera, me, ui, chapters, load, dispose, mirror, setTime, relight, wear });
 const play = createPlay({ S, C, ui, me, chapters, wear, shoot: () => { draw(); return canvas; } }); ui.play = play;
+const gear = createGear({ S, me, play });
 const sea = createSea({ S, C, ui, me, play, wear, keys, light: under, finish });
-function start() { play.reset(); S.score = 0; S.cards = []; ui.cards(S.cards); ui.hideEnding(); ui.title(false); enter(0); }
-function enter(i) { sea.reset(); load(i); play.enter(i); S.mode = 'drive'; S.fade = 1; ui.say(chapters[i].intro); ui.hint(i === 0 ? '↑ 키를 누르고 있으면 앞으로 갑니다' : ''); }
+const show = createShow({ S, C, ui, me, play });
+const race = createRace({ S, C, ui, me, play, gear, wear, keys, camera, finish, mirror });
+const ride = createRide({ S, C, ui, me, play, keys, camera, load, finish });
+function start() { S.rideWon = false; play.reset(); gear.reset(); S.score = 0; S.cards = []; ui.cards(S.cards); ui.hideEnding(); ui.title(false); enter(0); }
+function enter(i) { show.reset(); sea.reset(); race.reset(); ride.reset(); load(i); if (S.world.startZ) { S.z = S.world.startZ; updateCamera(1, true); } S.near = 0; play.enter(i); S.mode = 'drive'; S.fade = 1; ui.say(chapters[i].intro); ui.hint(i === 0 ? '↑ 키를 누르고 있으면 앞으로 갑니다' : ''); }
 function record() { const ch = chapters[S.i]; if (!S.cards.includes(ch)) { S.cards.push(ch); S.score += C.score.connectNext; ui.cards(S.cards); } }
 
 async function meetBarrier() {
@@ -85,10 +101,12 @@ async function meetBarrier() {
   const c = await ui.ask(b.text, [['detour', b.detour[0]], ['help', b.help[0]], ['record', b.record[0]]]);
   S.choice = c; const w = S.world; S.score += C.score.connectMe; ui.say(b[c][1]);
   if (c === 'record') { record(); w.barrier.visible = false; w.fixed.visible = true; if (w.onRecord) play.toast('무장애 서비스센터가 생겼습니다!'); }
-  if (c === 'help') { w.help.visible = true; if (w.onHelp) w.onHelp(); else if (!w.keepBarrier) w.barrier.visible = S.i === 7; }
+  if (c === 'help') { w.help.visible = true; if (w.onHelp) w.onHelp(); else if (!w.keepBarrier) w.barrier.visible = chapters[S.i].id === 'beach'; }
   w.onCross?.(c); if (w.headphonesOn?.includes(c)) wear('headphones', true);
   S.path = [...w.paths[c]]; S.wait = 0; S.mode = 'cross';
 }
+/** 가는 길에 들르는 보조기기 빌리는 곳 */
+async function visit(q) { ui.say(''); ui.hint(''); S.yawTo = q.yaw; for (const n in keys) keys[n] = 0; await gear.open(q.shop); S.yawTo = 0; ui.say(q.say); ui.hint(S.i === 0 ? '↑ 키를 누르고 있으면 앞으로 갑니다' : ''); }
 async function crossed() {
   const w = S.world, ch = chapters[S.i]; S.crossed = true; S.path = null; S.speed = 0; if (!w.endAfterCross && w.yAfter !== undefined) S.y = w.yAfter;
   if (S.choice !== 'record') { S.mode = 'dialog'; const a = await ui.ask('다음에 올 사람을 위해 이 길을 기록해 둘까요?', [['yes', '개선 제안으로 기록하기'], ['no', '그대로 여행하기']]); if (a === 'yes') { record(); if (w.onRecord) { w.onRecord(); play.toast('기록한 길이 이어졌어요. 무장애 서비스센터가 생겼습니다!'); } } }
@@ -96,14 +114,15 @@ async function crossed() {
 }
 function finish() {
   if (S.mode === 'out' || S.mode === 'finale') return;
+  if (S.world.ride && !S.rode) { ride.begin(); return; }
   if (S.i === chapters.length - 1) { S.mode = 'finale'; S.outT = 0; ui.say(chapters[S.i].finale, 'finale'); } else { S.mode = 'out'; ui.say(''); }
 }
 
 function followPath(dt, k) {
   const p = S.path[0]; if (!p) { crossed(); return; }
-  if (S.wait > 0) { S.wait -= dt; S.speed = 0; if (S.wait <= 0) S.path.shift(); return; }
+  if (S.wait > 0) { S.wait -= dt; S.speed = 0; if (p.yaw !== undefined) S.yawTo = p.yaw; if (p.until && !p.until()) S.wait = Math.max(S.wait, 0.05); if (S.wait <= 0) S.path.shift(); return; }
   p.from ??= { x: S.x, z: S.z, y: S.y }; const f = p.from, ty = p.y ?? f.y, len = Math.hypot(p.x - f.x, p.z - f.z), lift = len < 0.05;
-  const v = lift ? 0.24 : C.player.crossSpeed; p.d = (p.d || 0) + dt * v * k; const total = lift ? Math.abs(ty - f.y) : len, u = total < 1e-4 ? 1 : Math.min(1, p.d / total);
+  const v = lift ? 0.24 : p.v || C.player.crossSpeed; p.d = (p.d || 0) + dt * v * k; const total = lift ? Math.abs(ty - f.y) : len, u = total < 1e-4 ? 1 : Math.min(1, p.d / total);
   S.x = f.x + (p.x - f.x) * u; S.z = f.z + (p.z - f.z) * u; S.y = f.y + (ty - f.y) * u; S.speed = lift || u >= 1 ? 0 : v * k; S.slopeTo = lift || !len ? 0 : (ty - f.y) / len;
   if (!lift && len) S.yawTo = Math.atan2(-(p.x - f.x), -(p.z - f.z)); p.during?.(u, S.y);
   if (u >= 1) { p.call?.(me); if (p.swap) wear('beach', true); if (p.wait) S.wait = p.wait; else S.path.shift(); }
@@ -114,17 +133,21 @@ function step(dt) {
   S.t += dt; const z0 = S.z; const w = S.world, k = options.slow ? C.player.slowFactor : 1; S.side = 0; S.slopeTo = 0;
   if (S.auto) S.auto();
   if (S.mode === 'drive') {
-    const P = C.player, side = keys.right - keys.left, fwd = keys.up - keys.down;
-    const v = fwd > 0 ? P.speed : fwd < 0 ? -P.backSpeed : 0; S.speed += (v * k - S.speed) * Math.min(1, dt * 3.2); if (Math.abs(S.speed) < 0.01) S.speed = 0;
-    const roll = Math.min(1, Math.abs(S.speed) / 1.2 + (side ? 0.35 : 0)); S.x += side * P.sideSpeed * k * roll * dt; S.z -= S.speed * dt; S.side = side;
-    const [lo, hi] = w.bounds || [-P.halfWidth, P.halfWidth]; S.x = THREE.MathUtils.clamp(S.x, S.crossed && !w.bounds ? -P.halfWidth : lo, hi); S.z = Math.min(S.z, 4);
+    const P = C.player, F = gear.feel, side = keys.right - keys.left, fwd = keys.up - keys.down;
+    const v = fwd > 0 ? P.speed * F.speed : fwd < 0 ? -P.backSpeed : 0; S.speed += (v * k - S.speed) * Math.min(1, dt * 3.2); if (Math.abs(S.speed) < 0.01) S.speed = 0;
+    const roll = Math.min(1, Math.abs(S.speed) / 1.2 + (side ? 0.35 : 0)); S.x += side * P.sideSpeed * F.side * k * roll * dt; S.z -= S.speed * dt; S.side = side;
+    const [lo, hi] = w.bounds || [-P.halfWidth, P.halfWidth]; S.x = THREE.MathUtils.clamp(S.x, S.crossed && !w.bounds ? -P.halfWidth : lo, hi); S.z = Math.min(S.z, w.startZ ?? 4); if (w.stop && !w.stop.done && S.z <= w.stop.z) { w.stop.done = true; visit(w.stop); return; }
     S.yawTo = -side * 0.42 * Math.sign(S.speed || 1); if (S.speed > 0.5) ui.hint('');
     const gate = C.barrierZ + C.triggerDistance; if (!S.crossed && S.z <= gate) { S.z = gate; meetBarrier(); }
-    if (S.crossed && w.sea && !S.swam && S.z <= C.sea.start) sea.shore(); else if (S.crossed && S.z <= (w.endZ || C.endZ)) finish();
+    if (S.crossed && w.race && !S.raced && S.z <= C.race.start) race.begin(); else if (S.crossed && w.sea && !S.swam && S.z <= C.sea.start) sea.shore(); else if (S.crossed && S.z <= (w.endZ || C.endZ)) finish();
   } else if (S.mode === 'cross') followPath(dt, k);
   else if (S.mode === 'arrive') { S.outT += dt; if (S.outT > 2.4) finish(); }
   else if (S.mode === 'finale') { S.outT += dt; S.speed *= 1 - Math.min(1, dt * 2); if (S.outT > 5.5) { S.mode = 'end'; ui.ending(S.cards, Math.round(S.score / chapters.length)); } }
   else if (S.mode === 'sea') sea.update(dt);
+  else if (S.mode === 'race') race.update(dt);
+  else if (S.mode === 'ride') ride.update(dt);
+  else if (S.mode === 'fit') gear.update(dt);
+  else if (S.mode === 'show') show.update(dt);
   else if (S.mode === 'view') S.slopeTo = S.slopeAt;
   else S.speed *= 1 - Math.min(1, dt * 5);
   ui.compare({ view: S.mode === 'view', drive: S.mode === 'drive', on: compare.on, gallery: compare.gallery });
@@ -134,10 +157,11 @@ function step(dt) {
   S.yaw = turn(S.yaw, S.yawTo || 0, Math.min(1, dt * 5)); S.slope += (S.slopeTo - S.slope) * Math.min(1, dt * 7);
   bumps(dt, z0); me.position.set(S.x, S.y + Math.max(0, S.kick || 0) * 0.018, S.z); me.rotation.set(S.slope, S.yaw, 0, 'YXZ'); me.userData.animate(dt, S.speed, S.side, S.slope); pos.copy(me.position);
   S.world?.update?.(dt, S.t, pos, options, me); play.update(dt, S.t); updateCamera(dt); // 이 사이에 다음 장면으로 넘어갔을 수 있으니 w가 아니라 지금 장면을 움직인다
+  if (!options.calm) WIND.value = S.t;
   if (S.under) { dive(); return; }
   if (S.mode !== 'title') tint(THREE.MathUtils.clamp((2 - (S.mode === 'view' ? C.barrierZ : S.z)) / 60, 0, 1) * C.drift);
   keyLight(dt); thin();
-  const near = Math.min(1, dt * 2), inside = w?.indoorFrom !== undefined && S.z < w.indoorFrom, env = inside ? C.indoorEnv : C.time[S.i].env; scene.environmentIntensity += (env - scene.environmentIntensity) * near; hemi.intensity += ((inside ? C.indoorBounce : C.light.skyFill + (S.glow || 0) * C.sea.glow) - hemi.intensity) * near;
+  breathe(dt, indoors(w)); const near = Math.min(1, dt * 2), inside = indoors(w), env = inside ? C.indoorEnv : C.time[S.i].env; scene.environmentIntensity += (env - scene.environmentIntensity) * near; hemi.intensity += ((inside ? C.indoorBounce : C.light.skyFill + (S.glow || 0) * C.sea.glow) - hemi.intensity) * near;
 }
 // 멀리 있는 작은 물건의 그림자는 보이지 않는데도 그리는 시간의 절반을 쓴다. 가까워지면 켠다.
 const ball = new THREE.Sphere();
@@ -172,9 +196,14 @@ function bumps(dt, before) {
   const hit = (S.world?.bumps || []).filter((z) => (before - z) * (S.z - z) < 0).length + (S.world?.seams || []).reduce((n, [a, b, gap]) => n + (S.z < a && S.z > b && Math.floor(before / gap) !== Math.floor(S.z / gap) ? 0.45 : 0), 0);
   if (hit && Math.abs(before - S.z) < 1) S.kickV = Math.min(1.4, (S.kickV || 0) + hit) ; S.kick = (S.kick || 0) + (S.kickV || 0) * dt * 16; S.kickV = (S.kickV || 0) - ((S.kick || 0) * 22 + (S.kickV || 0) * 9) * dt;
 }
+const fitLook = new THREE.Vector3(), raceLook = new THREE.Vector3();
+function lens() { camera.fov = (camera.aspect < 0.8 ? C.camera.fov * 1.22 : C.camera.fov) + (S.wide || 0); camera.updateProjectionMatrix(); }
 function updateCamera(dt, snap) {
   if (S.mode === 'view') { compare.camera(look); camera.lookAt(look); camPos.copy(camera.position); sky.dome.position.copy(camera.position); return; }
   if (S.mode === 'sea' && sea.camera(camera.position, look, camera.aspect < 0.8 ? 1.35 : 1)) { if (ui.asking) { if (camera.aspect > 1) look.x += 1; else look.y -= 1.1; } camera.lookAt(look); camPos.copy(camera.position); S.zoom = 1; sky.dome.position.copy(camera.position); return; }
+  const fast = S.mode === 'race' ? race : S.mode === 'ride' ? ride : null; if (fast && fast.camera(eye, way, camera.aspect < 0.8 ? 1.25 : 1)) { const cut = snap || camPos.distanceTo(eye) > 14, q = cut ? 1 : 1 - Math.exp(-dt * (fast.rate || 6)); camPos.lerp(eye, q); raceLook.lerp(way, q); camera.position.copy(camPos); look.copy(raceLook); if (ui.asking) { if (camera.aspect > 1) look.x += 1.4; else look.y -= 1.2; } camera.lookAt(look); const f = fast.zoom; S.wide = (S.wide || 0) + (f - (S.wide || 0)) * Math.min(1, dt * 4); lens(); S.zoom = 1; sky.dome.position.copy(camera.position); return; } raceLook.set(S.x, S.y + 1, S.z - 6); if (S.wide) { S.wide = 0; lens(); }
+  if (S.mode === 'show' && show.camera(eye, way, camera.aspect < 0.8 ? 1.35 : 1)) { const q = show.cutTo ? 1 : 1 - Math.exp(-dt * 4); camPos.lerp(eye, q); raceLook.lerp(way, q); camera.position.copy(camPos); camera.lookAt(look.copy(raceLook)); S.zoom = 1; sky.dome.position.copy(camera.position); return; }
+  if (S.mode === 'fit') { gear.camera(eye, way, camera.aspect < 0.8 ? 1.25 : 1); const q = S.fitCut ? 1 : 1 - Math.exp(-dt * 3.5); S.fitCut = false; camPos.lerp(eye, q); look.copy(fitLook.lerp(way, q)); camera.position.copy(camPos); camera.lookAt(look); S.zoom = 1; sky.dome.position.copy(camera.position); return; } fitLook.set(S.x, S.y + 1, S.z);
   const c = C.camera, k = snap ? 1 : 1 - Math.exp(-dt * c.follow), moving = Math.abs(S.speed) / C.player.speed; S.camYaw = snap ? S.yaw : turn(S.camYaw, (S.mode === 'cross' ? S.yaw * 0.72 : S.yaw * 0.25) + (S.world?.camSide?.() || 0), 1 - Math.exp(-dt * 2.2));
   const portrait = camera.aspect < 0.8 ? 1.25 : 1; let back = c.back * portrait, hx = S.x + Math.sin(S.camYaw) * back, hz = S.z + Math.cos(S.camYaw) * back, hy = S.y + c.height * portrait;
   const inX = 4.7; if (S.world?.indoorFrom !== undefined && S.z < S.world.indoorFrom) hx = THREE.MathUtils.clamp(hx, -inX, inX);
@@ -183,8 +212,8 @@ function updateCamera(dt, snap) {
   if (S.mode === 'cross' && S.world?.camMax) hy = Math.min(hy, S.y + S.world.camMax); // 정류장 지붕이 주인공을 가리지 않게
   if (S.mode === 'title') { hx = S.x + 2.4; hz = S.z + 4.1; hy = 1.75; }
   camPos.lerp(look.set(hx, hy, hz), k); if (snap) camPos.set(hx, hy, hz); camera.position.copy(camPos); if (S.mode !== 'title') clearView(camera.position, dt, snap);
-  if (!options.calm && moving > 0.02) { const r = S.world?.rough?.(S.z) ?? 0.25, a = c.shake * moving * (0.5 + r * 2.2); camera.position.y += Math.sin(S.t * 23) * a; camera.position.x += Math.sin(S.t * 17.3) * a * 0.5; }
-  if (!options.calm) camera.position.y += (S.kick || 0) * c.bump;
+  if (!options.calm && moving > 0.02) { const r = S.world?.rough?.(S.z) ?? 0.25, a = c.shake * moving * (0.5 + r * 2.2) * gear.feel.ride; camera.position.y += Math.sin(S.t * 23) * a; camera.position.x += Math.sin(S.t * 17.3) * a * 0.5; }
+  if (!options.calm) camera.position.y += (S.kick || 0) * c.bump * gear.feel.ride;
   if (S.mode === 'title') look.set(S.x - 2.6, 1.25, S.z - 3.5); else look.set(S.x - Math.sin(S.camYaw) * c.lookAhead, S.y + c.lookHeight, S.z - Math.cos(S.camYaw) * c.lookAhead);
   if (S.mode !== 'title') { if (wide) look.x += S.aside * 1.75; look.y -= S.aside * (wide ? 0.55 : 4.6); }
   camera.lookAt(look); if (!options.calm) camera.rotation.z += S.slope * c.tilt - (S.lean = (S.lean || 0) + ((S.side || 0) - (S.lean || 0)) * (snap ? 1 : Math.min(1, dt * 3))) * c.sway;
@@ -194,7 +223,9 @@ function updateCamera(dt, snap) {
 const map = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
 addEventListener('keydown', (e) => {
   if (document.querySelector('dialog[open]')) return;
-  if (!e.metaKey && !e.ctrlKey && !e.altKey && !e.repeat && (S.mode === 'drive' || S.mode === 'sea')) { if (e.code === 'KeyE' || (e.code === 'Space' && !e.target.closest?.('button,input,a'))) { if (S.mode === 'sea') sea.act(); else play.act(); e.preventDefault(); } }
+  if (!e.metaKey && !e.ctrlKey && !e.altKey && !e.repeat && (S.mode === 'drive' || S.mode === 'sea' || S.mode === 'race' || S.mode === 'ride' || S.mode === 'show')) { if (e.code === 'KeyE' || (e.code === 'Space' && !e.target.closest?.('button,input,a'))) { if (S.mode === 'sea') sea.act(); else if (S.mode === 'race') race.act(); else if (S.mode === 'ride') ride.act(); else if (S.mode === 'show') show.act(); else play.act(); e.preventDefault(); } }
+  if (e.code === 'Escape' && ((S.mode === 'sea' && sea.leave()) || (S.mode === 'show' && show.leave()))) return;
+  if (e.code === 'KeyU' && !e.metaKey && !e.ctrlKey && !e.repeat && S.mode === 'drive') { play.parts.open(); e.preventDefault(); return; }
   if (e.code === 'KeyP' && !e.metaKey && !e.ctrlKey && !e.repeat) play.photo();
   if (e.code === 'KeyC' && !e.metaKey && !e.ctrlKey) compare.toggle();
   if (S.mode === 'view') { if (e.code === 'Escape') compare.close(); else if (compare.gallery && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) compare.go(S.i + (e.code === 'ArrowRight' ? 1 : -1)); return; }
@@ -202,7 +233,7 @@ addEventListener('keydown', (e) => {
 addEventListener('keyup', (e) => { const k = map[e.code]; if (k) keys[k] = 0; });
 const release = () => { for (const k in keys) keys[k] = 0; }; addEventListener('blur', release); document.addEventListener('visibilitychange', release);
 document.querySelectorAll('#pad button').forEach((b) => { const k = b.dataset.key; b.addEventListener('pointerdown', (e) => { keys[k] = 1; b.setPointerCapture(e.pointerId); }); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, () => { keys[k] = 0; }); b.addEventListener('contextmenu', (e) => e.preventDefault()); });
-function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); post.size(w, h); mirror.size(w, h); camera.aspect = w / h; camera.fov = w / h < 0.8 ? C.camera.fov * 1.22 : C.camera.fov; camera.updateProjectionMatrix(); }
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); post.size(w, h); mirror.size(w, h); camera.aspect = w / h; lens(); }
 addEventListener('resize', resize); resize();
 
 let slow = 0;
@@ -211,17 +242,17 @@ function tune(ms) {
   if (slow <= C.quality.frames) return;
   slow = 0;
   if (ratios.length > 1) { ratios.shift(); renderer.setPixelRatio(ratios[0]); resize(); }
-  else if (post.on) { post.on = mirror.on = false; post.lite(); sun.shadow.mapSize.setScalar(C.quality.liteShadow); sun.shadow.map?.dispose(); sun.shadow.map = null; }
+  else if (post.on) { post.on = mirror.on = false; post.lite(); thinOut(S.world.bits, C.scatter.lite); sun.shadow.mapSize.setScalar(C.quality.liteShadow); sun.shadow.map?.dispose(); sun.shadow.map = null; }
 }
 // 고대비 모드에서는 글자와 경계가 흐려지지 않게 빛 번짐을 끈다
 function draw() {
-  const w = S.world, inside = w?.indoorFrom !== undefined && S.z < w.indoorFrom - 6; renderer.info.reset();
+  const w = S.world, inside = indoors(w, 6); renderer.info.reset();
   if (!inside && !S.under) mirror.draw(w?.waterY?.(S.z) ?? 0, S.t, options.calm);
-  post.draw(!options.contrast);
+  post.draw(!options.contrast, S.under ? null : toSun, S.airy ?? 1);
 }
 
 // 점검용 통로: tools/check.mjs가 이 함수로 자동 플레이하고 화면을 찍는다.
-window.__game = { S, options, keys, ui, renderer, scene, camera, sun, me, chapters, start, enter, step, tune, draw, compare, play, sea, post, mirror, hold: false };
+window.__game = { ride, show, S, options, keys, ui, renderer, scene, camera, sun, me, chapters, start, enter, step, tune, draw, compare, play, sea, gear, race, post, mirror, hold: false };
 load(0); ui.cards(S.cards);
 const begin = document.getElementById('btnStart'); begin.disabled = document.getElementById('btnCompareAll').disabled = false; begin.textContent = '여행 시작하기';
 let last = performance.now();

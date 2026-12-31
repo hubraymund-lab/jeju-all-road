@@ -4,9 +4,10 @@ export const VIEWS = [
   { cam: [3.5, 1.85, -24.8], at: [-0.2, 0.5, -31.6], now: [0, 0, -28.7, 0], then: [0, 0.075, -30.95, 0, 0.08] },
   { cam: [-2.7, 1.95, -27.6], at: [2.2, 1, -33.2], now: [0.7, 0, -33, -1.57], then: [1.75, 0.09, -33, -1.57, 0.15] },
   { cam: [-0.7, 2, -24.2], at: [0.9, 0.75, -31.6], now: [-0.2, 0, -30.4, -0.35], then: [3.4, 0.08, -29, 0] },
-  { cam: [-2.7, 2.35, -26.2], at: [1.3, 0.1, -33.6], now: [0.2, 0, -29.4, -0.1], then: [0.6, 0, -33, -0.2] },
+  { cam: [-3.4, 2.3, -26.4], at: [1.2, 0.75, -33.2], now: [-0.4, 0, -31.4, -1.2], then: [0.1, 0, -32.9, -1.57] },
   { cam: [2.5, 1.9, -23.3], at: [-0.1, 0.85, -31], now: [0, 0, -28.4, 0], then: [0, 0.18, -29.25, 0, 0.08] },
   { cam: [-0.5, 2, -21.6], at: [0, 0.75, -32], now: [0.2, 0, -28.6, -0.25], then: [-1.9, 0, -30, 0.95], wear: ['headphones'] },
+  { cam: [2.9, 1.9, -23.6], at: [-0.2, 0.45, -31.2], now: [-0.2, 0, -28.6, 0], then: [0, 0.02, -31, 0] },
   { cam: [2.7, 1.9, -24.4], at: [-0.2, 0.45, -31.4], now: [0, 0, -27.5, 0], then: [0, 0.035, -31, 0] },
   { cam: [3.1, 2.5, -24.6], at: [-0.4, 0, -36], now: [0, 0.04, -28.9, 0], then: [0, 0.03, -36, 0], tall: 1.05 },
 ];
@@ -16,7 +17,7 @@ export function createCompare({ S, C, scene, camera, me, ui, chapters, load, dis
   let saved = null, gallery = false, on = false, people = [];
   const api = {
     get gallery() { return gallery; }, get on() { return on; },
-    /** all이면 여덟 장면을 넘겨 보고, 아니면 지금 장면만 본다 */
+    /** all이면 모든 장면을 넘겨 보고, 아니면 지금 장면만 본다 */
     open(all, connected = false) {
       saved = { caption: ui.caption, wear: { ...S.wear }, fields: Object.fromEntries(KEEP.map((k) => [k, S[k]])) }; gallery = all;
       if (saved.fields.mode === 'title') ui.title(false); if (saved.fields.mode === 'end') ui.showEnding(false);

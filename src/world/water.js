@@ -11,7 +11,13 @@ export const bed = (z) => -CONFIG.sea.depth * smooth(-55, -66, z);
 
 function ringMap() { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 420; i++) { const a = Math.random() * 6.3, r = 74 + (Math.random() - 0.5) * (Math.random() * 60 + 8); g.strokeStyle = '#fff'; g.globalAlpha = 0.5 * (1 - Math.abs(r - 74) / 40); g.lineWidth = 1.4; g.beginPath(); g.arc(128 + Math.cos(a) * r, 128 + Math.sin(a) * r, 2 + Math.random() * 7, 0, 7); if (i % 3) { g.fillStyle = '#fff'; g.globalAlpha *= 0.42; g.fill(); } else { g.lineWidth = 0.8; g.stroke(); } } return new THREE.CanvasTexture(c); }
 
-export function shallows(lace) {
+/** 부서지는 파도 머리의 거품: 앞은 두껍고 뒤로 갈수록 성기다 */
+function froth() {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 1024, 256); g.fillStyle = '#fff';
+  for (let i = 0; i < 5200; i++) { const u = Math.random() ** 1.7, x = Math.random() * 1024, k = 0.5 + 0.5 * Math.sin(x * 0.037) * Math.sin(x * 0.0123 + 2); if (u > 0.25 + k * 0.7) continue; const y = 226 - u * 210, r = 1.5 + (1 - u) * 7 * Math.random() + Math.random() * 2; g.globalAlpha = (1 - u) ** 1.2 * 0.5; for (const o of [-1024, 0, 1024]) { g.beginPath(); g.ellipse(x + o, y, r * 1.3, r, 0, 0, 7); u > 0.35 && i % 2 ? (g.lineWidth = 1.4, g.strokeStyle = '#fff', g.stroke()) : g.fill(); } }
+  const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.repeat.set(5, 1); t.anisotropy = 8; return t;
+}
+export function shallows() {
   const g = new THREE.Group(), nx = 84, nz = 94, geo = new THREE.PlaneGeometry(WIDE, Z0 - Z1, nx, nz).rotateX(-Math.PI / 2).translate(0, 0, (Z0 + Z1) / 2), P = geo.attributes.position, wave = { z: -90, a: 0 };
   const col = new Float32Array(P.count * 4); for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i); col.set([1, 1, 1, smooth(0, -5, z - Z0) * smooth(Z1, Z1 + 10, z) * smooth(WIDE / 2, WIDE / 2 - 12, Math.abs(x))], i * 4); } geo.setAttribute('color', new THREE.BufferAttribute(col, 4));
   const sea = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x2f6d7c, roughness: 0.16, metalness: 0.2, transparent: true, vertexColors: true, depthWrite: false })); sea.renderOrder = 1; hideInMirror(sea); wetGround(sea, 0, 0.8); g.add(sea);
@@ -21,7 +27,7 @@ export function shallows(lace) {
     const d = z - wave.z - Math.sin(x * 0.18) * 0.7, w = wave.a * Math.exp(-((d / (d > 0 ? 1.7 : 3.4)) ** 2)) * smooth(26, 12, Math.abs(x)); return 0.03 + (c + 0.075 + w) * e;
   };
   // 파도 꼭대기의 흰 물거품
-  const crest = new THREE.PlaneGeometry(46, 2.6, 92, 5).rotateX(-Math.PI / 2), base = crest.attributes.position.array.slice(), foam = new THREE.Mesh(crest, new THREE.MeshStandardMaterial({ color: 0xfff6ea, alphaMap: lace, transparent: true, depthWrite: false, roughness: 0.9 })); foam.renderOrder = 2; foam.frustumCulled = false; g.add(foam);
+  const crest = new THREE.PlaneGeometry(46, 2.6, 92, 5).rotateX(-Math.PI / 2), base = crest.attributes.position.array.slice(), foam = new THREE.Mesh(crest, new THREE.MeshStandardMaterial({ color: 0xfff6ea, alphaMap: froth(), transparent: true, depthWrite: false, roughness: 0.9 })); foam.renderOrder = 2; foam.frustumCulled = false; g.add(foam);
   const map = ringMap(), rings = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff1e0, alphaMap: map, transparent: true, depthWrite: false })); m.renderOrder = 2; m.visible = false; g.add(m); return m; });
   // 물보라
   const N = 90, pos = new Float32Array(N * 3).fill(-50), vel = Array.from({ length: N }, () => [0, 0, 0, 0]), sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); const dot = document.createElement('canvas'); dot.width = dot.height = 32; { const q = dot.getContext('2d'), r = q.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, '#fff'); r.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = r; q.fillRect(0, 0, 32, 32); }

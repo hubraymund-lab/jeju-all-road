@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { paint, contact } from './materials.js';
+import { paint, contact, textPanel } from './materials.js';
 import { group, mesh } from './props.js';
 import { merge, once } from './jeju.js';
 import { dye, human, loft, piece, reach } from './people.js';
@@ -10,22 +10,28 @@ const pipe = (pts, r, c, seg = 20) => dye(new THREE.TubeGeometry(new THREE.Catmu
 const slab = (w, h, d, c, x, y, z, rx = 0) => dye(new THREE.BoxGeometry(w, h, d).rotateX(rx).translate(x, y, z), c);
 const metal = () => once('chairMetal', () => paint(0xffffff, 0.3, { metalness: 0.65, vertexColors: true })), soft = () => once('chairSoft', () => paint(0xffffff, 0.88, { vertexColors: true, side: THREE.DoubleSide }));
 
+/** 쓰던 흔적: 땅에 닿는 바깥쪽은 먼지가 앉고 옆은 검은 채로, 손이 닿는 고리는 군데군데 닳았다 */
+function worn(geo, r0, r1, to, k) { const p = geo.attributes.position, c = geo.attributes.color, q = new THREE.Color(to), b = new THREE.Color(); for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), r = Math.hypot(x, y), a = Math.atan2(y, x), n = 0.55 + 0.3 * Math.sin(a * 7 + 1) * Math.sin(a * 3) + 0.15 * Math.sin(a * 31), f = THREE.MathUtils.smoothstep(r, r0, r1) * n * k; b.fromBufferAttribute(c, i).lerp(q, Math.max(0, Math.min(1, f))); c.setXYZ(i, b.r, b.g, b.b); } return geo; }
+/** 바닥 무늬: 비스듬한 홈이 난 타이어 */
+const tread = () => { const L = []; for (let i = 0; i < 72; i++) { const a = i / 72 * Math.PI * 2, s = i % 2 ? 1 : -1; L.push(dye(new THREE.BoxGeometry(0.0022, 0.0036, 0.011).rotateX(s * 0.6).translate(R + 0.0002, 0, s * 0.0045).rotateZ(a), 0x3a3734)); } return L; };
 /** 큰 뒷바퀴: 타이어, 테, 살 24개, 손으로 미는 고리. 축은 x. */
-function bigWheel(s) {
+function bigWheel(s, { spoke = 0xd5dadb, knob = false } = {}) {
   const t = (r, w, c, seg = 48) => dye(new THREE.TorusGeometry(r, w, 10, seg), c), spokes = [];
-  for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2, k = i % 2 ? 1 : -1, h = a + k * 0.5, A = new V(Math.cos(h) * 0.024, Math.sin(h) * 0.024, k * 0.022), B = new V(Math.cos(a) * 0.278, Math.sin(a) * 0.278, 0), g = new THREE.CylinderGeometry(0.0013, 0.0013, A.distanceTo(B), 4); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new V(0, 1, 0), B.clone().sub(A).normalize())); g.translate(...A.add(B).multiplyScalar(0.5).toArray()); spokes.push(dye(g, 0xd5dadb)); }
+  for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2, k = i % 2 ? 1 : -1, h = a + k * 0.5, A = new V(Math.cos(h) * 0.024, Math.sin(h) * 0.024, k * 0.022), B = new V(Math.cos(a) * 0.278, Math.sin(a) * 0.278, 0), g = new THREE.CylinderGeometry(0.0013, 0.0013, A.distanceTo(B), 4); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new V(0, 1, 0), B.clone().sub(A).normalize())); g.translate(...A.add(B).multiplyScalar(0.5).toArray()); spokes.push(dye(g, spoke)); }
   for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; spokes.push(dye(new THREE.CylinderGeometry(0.004, 0.004, 0.03, 6).rotateX(Math.PI / 2).translate(Math.cos(a) * RIM, Math.sin(a) * RIM, s * 0.018), 0x9aa2a4)); }
-  const g = group(new THREE.Mesh(merge([t(0.282, 0.008, 0x23282b), t(RIM, 0.0088, 0xc9cfd1).translate(0, 0, s * 0.034), dye(new THREE.CylinderGeometry(0.026, 0.026, 0.056, 16).rotateX(Math.PI / 2), 0x2b3135), ...spokes]), metal()), new THREE.Mesh(merge([t(R - 0.0125, 0.0125, 0x1b1c1e)]), soft()));
+  const g = group(new THREE.Mesh(merge([t(0.282, 0.008, 0x23282b), worn(t(RIM, 0.0088, 0xc9cfd1, 96), 0.2, 0.21, 0x7d7a74, 0.55).translate(0, 0, s * 0.034), dye(new THREE.CylinderGeometry(0.026, 0.026, 0.056, 16).rotateX(Math.PI / 2), 0x2b3135), ...spokes]), metal()), new THREE.Mesh(merge(knob ? [t(R - 0.024, 0.024, 0x1b1c1e), ...Array.from({ length: 60 }, (_, i) => { const a = i / 60 * Math.PI * 2; return dye(new THREE.BoxGeometry(0.014, 0.014, 0.014).rotateZ(a).translate(Math.cos(a) * (R + 0.001), Math.sin(a) * (R + 0.001), ((i % 3) - 1) * 0.014), 0x232426); })] : [worn(t(R - 0.0125, 0.0125, 0x1b1c1e, 96), R - 0.009, R, 0x8b8172, 0.85), ...tread()]), soft()));
   g.children.forEach((m) => { m.castShadow = m.receiveShadow = true; }); const turn = group(g); g.rotation.y = Math.PI / 2; return turn;
 }
 /** 수동 휠체어. 앞이 +z. */
-export function wheelchair(accent) {
-  const g = new THREE.Group(), frame = 0x2f373c, dark = 0x1d2326, bigs = [], casters = [], fm = [], sm = [];
+/** o: frame 틀 색, camber 바퀴 기울기, casters 앞바퀴, bag 배낭, spoke 살 색, knob 산길 바퀴 */
+export function wheelchair(accent, o = {}) {
+  const g = new THREE.Group(), frame = o.frame ?? 0x2f373c, bag = o.bag ?? true, dark = 0x1d2326, bigs = [], casters = [], fm = [], sm = [];
   for (const s of [-1, 1]) {
     fm.push(pipe([[s * 0.205, 0.5, -0.2], [s * 0.205, 0.505, 0.12], [s * 0.2, 0.46, 0.3], [s * 0.17, 0.26, 0.4], [s * 0.15, 0.09, 0.45]], 0.0135, frame, 34), pipe([[s * 0.205, 0.24, -0.14], [s * 0.205, 0.235, 0.24], [s * 0.196, 0.4, 0.335]], 0.012, frame), pipe([[s * 0.205, 0.22, -0.15], [s * 0.2, 0.5, -0.19], [s * 0.195, 0.9, -0.235], [s * 0.195, 0.925, -0.33]], 0.0125, frame, 30), pipe([[s * 0.205, 0.5, 0.05], [s * 0.205, 0.24, 0.05]], 0.011, frame, 4), pipe([[s * 0.205, HUB.y, HUB.z], [s * 0.285, HUB.y, HUB.z]], 0.013, frame, 2));
     sm.push(pipe([[s * 0.195, 0.925, -0.25], [s * 0.195, 0.927, -0.345]], 0.0175, dark, 4)); // 보호자 손잡이
     sm.push(loft([[-0.2, 0.004, 0.08, 0], [0.17, 0.004, 0.05, 0]], accent, 12).rotateX(Math.PI / 2).translate(s * 0.232, 0.59, -0.03)); // 바퀴 덮개
-    const w = new THREE.Group(), wheel = bigWheel(s); w.position.set(s * HUB.x, HUB.y, HUB.z); w.rotation.z = s * 0.045; w.add(wheel); bigs.push(wheel); g.add(w);
+    const w = new THREE.Group(), wheel = bigWheel(s, o); w.position.set(s * (HUB.x + (o.wide || 0)), HUB.y, HUB.z); w.rotation.z = s * (o.camber ?? 0.045); w.add(wheel); bigs.push(wheel); g.add(w);
+    if (o.casters === false) continue;
     const c = new THREE.Group(); c.position.set(s * 0.215, 0.215, 0.27); const wheelS = new THREE.Mesh(merge([dye(new THREE.CylinderGeometry(0.062, 0.062, 0.026, 22).rotateZ(Math.PI / 2), 0x1b1c1e), dye(new THREE.CylinderGeometry(0.04, 0.04, 0.03, 5).rotateZ(Math.PI / 2), 0xc9cfd1)]), soft()); wheelS.position.set(0, -0.153, -0.035); wheelS.castShadow = true;
     const fork = new THREE.Mesh(merge([-1, 1].map((k) => pipe([[0, -0.03, 0], [k * 0.021, -0.06, -0.008], [k * 0.021, -0.153, -0.035]], 0.006, 0xaab2b4, 8)).concat(dye(new THREE.CylinderGeometry(0.015, 0.015, 0.05, 10), frame))), metal()); fork.castShadow = true; c.add(wheelS, fork); casters.push({ c, wheel: wheelS }); g.add(c);
   }
@@ -33,10 +39,48 @@ export function wheelchair(accent) {
   sm.push(slab(0.3, 0.014, 0.17, 0x2b3135, 0, 0.082, 0.5, -0.12), loft([[-0.215, 0.18, 0.018], [-0.2, 0.196, 0.03], [0.18, 0.194, 0.03], [0.205, 0.18, 0.018]], 0x23292c, 20).rotateX(Math.PI / 2).translate(0, 0.525, 0.02));
   sm.push(loft([[0.55, 0.186, 0.012, -0.21], [0.57, 0.195, 0.022, -0.212], [0.75, 0.192, 0.026, -0.235], [0.87, 0.185, 0.022, -0.245], [0.885, 0.17, 0.01, -0.246]], 0x23292c, 22));
   // 등받이에 건 배낭: 덮개와 앞주머니
-  const A = new THREE.Color(accent), low = A.clone().multiplyScalar(0.72); sm.push(loft([[0.5, 0.12, 0.05, -0.315], [0.52, 0.148, 0.072, -0.318], [0.72, 0.15, 0.076, -0.318], [0.8, 0.14, 0.066, -0.31], [0.835, 0.1, 0.04, -0.3], [0.842, 0.01, 0.01, -0.3]], (a, y) => (y > 0.77 ? low : A), 24, (a) => 1 + 0.09 * Math.cos(a * 4 + Math.PI)), loft([[0.535, 0.09, 0.02, -0.39], [0.55, 0.105, 0.032, -0.39], [0.66, 0.103, 0.03, -0.39], [0.675, 0.09, 0.016, -0.39]], low, 18)); for (const s of [-1, 1]) sm.push(pipe([[s * 0.09, 0.82, -0.31], [s * 0.14, 0.88, -0.29], [s * 0.185, 0.905, -0.27]], 0.008, low, 8));
+  const A = new THREE.Color(accent), low = A.clone().multiplyScalar(0.72); if (bag) sm.push(loft([[0.5, 0.12, 0.05, -0.315], [0.52, 0.148, 0.072, -0.318], [0.72, 0.15, 0.076, -0.318], [0.8, 0.14, 0.066, -0.31], [0.835, 0.1, 0.04, -0.3], [0.842, 0.01, 0.01, -0.3]], (a, y) => (y > 0.77 ? low : A), 24, (a) => 1 + 0.09 * Math.cos(a * 4 + Math.PI)), loft([[0.535, 0.09, 0.02, -0.39], [0.55, 0.105, 0.032, -0.39], [0.66, 0.103, 0.03, -0.39], [0.675, 0.09, 0.016, -0.39]], low, 18)); if (bag) for (const s of [-1, 1]) sm.push(pipe([[s * 0.09, 0.82, -0.31], [s * 0.14, 0.88, -0.29], [s * 0.185, 0.905, -0.27]], 0.008, low, 8));
   const F = new THREE.Mesh(merge(fm), metal()), T = new THREE.Mesh(merge(sm), soft()); for (const m of [F, T]) m.castShadow = m.receiveShadow = true; g.add(F, T);
-  return { g, bigs, casters };
+  return { g, bigs, casters, roll: [], hands: 'rim' };
 }
+const small = (r, w, rim = 0xc9cfd1) => { const m = new THREE.Mesh(merge([dye(new THREE.TorusGeometry(r - w * 0.42, w * 0.42, 10, 30).rotateY(Math.PI / 2), 0x1b1c1e), dye(new THREE.CylinderGeometry(r * 0.72, r * 0.72, w * 0.55, 24).rotateZ(Math.PI / 2), 0x33393c), ...Array.from({ length: 5 }, (_, i) => dye(new THREE.BoxGeometry(w * 0.62, r * 0.62, r * 0.16).translate(0, r * 0.36, 0).rotateX(i / 5 * Math.PI * 2), rim)), dye(new THREE.CylinderGeometry(r * 0.2, r * 0.2, w * 0.8, 14).rotateZ(Math.PI / 2), rim)]), soft()); m.castShadow = true; return m; };
+const put = (g, o, x, y, z) => { o.position.set(x, y, z); g.add(o); return o; };
+const rbox = (w, h, d, c, x, y, z, rx = 0) => loft([[-h / 2, w / 2 - 0.02, d / 2 - 0.02], [-h / 2 + 0.012, w / 2, d / 2], [h / 2 - 0.012, w / 2, d / 2], [h / 2, w / 2 - 0.02, d / 2 - 0.02]], c, 28, (a) => 1 / Math.max(Math.abs(Math.sin(a)), Math.abs(Math.cos(a))) * (0.86 + 0.14 * Math.abs(Math.sin(2 * a)) ** 0.4 * 0.2)).rotateX(rx).translate(x, y, z);
+/** 오른쪽 팔걸이에 달린 조이스틱 */
+const stick = (sm, fm, y = 0.735) => { for (const s of [-1, 1]) { fm.push(pipe([[s * 0.255, 0.5, 0.04], [s * 0.262, y - 0.03, 0.05]], 0.011, 0x2f373c, 4)); sm.push(rbox(0.06, 0.032, 0.3, 0x1d2326, s * 0.262, y - 0.012, 0.03)); } sm.push(rbox(0.066, 0.045, 0.1, 0x14181a, -0.262, y, 0.215), dye(new THREE.CylinderGeometry(0.006, 0.006, 0.05, 8).translate(-0.262, y + 0.045, 0.225), 0x9aa2a4), dye(new THREE.SphereGeometry(0.015, 12, 10).translate(-0.262, y + 0.075, 0.225), 0x1d2326), slab(0.03, 0.004, 0.018, 0x59d08a, -0.262, y + 0.024, 0.185)); };
+/** 고를 수 있는 보조기기. 두 센터와 휠셰어 누리집에 올라 있는 종류를 보고, 상표 없이 모양만 살려 만들었다. 앞이 +z */
+export const GEAR = {
+  manual: () => wheelchair(0xe8762c),
+  // 꼬리형 전동 키트: 차축 뒤에 붙는 작은 구동 바퀴
+  tail() {
+    const q = wheelchair(0xe8762c), sm = [loft([[-0.2, 0.012, 0.012], [-0.185, 0.034, 0.034], [-0.05, 0.043, 0.043], [0.1, 0.038, 0.038], [0.16, 0.018, 0.018]], (a, y) => new THREE.Color(Math.abs(y + 0.02) < 0.012 ? 0x59b7d8 : 0xf0f1ee), 22).rotateX(Math.PI / 2 + 0.42).translate(0, 0.235, -0.27), rbox(0.075, 0.03, 0.1, 0x14181a, -0.2, 0.545, 0.2), dye(new THREE.CylinderGeometry(0.02, 0.022, 0.018, 18).translate(-0.2, 0.568, 0.2), 0x59b7d8)], fm = [pipe([[0, 0.305, -0.08], [0, 0.26, -0.2]], 0.014, 0x2f373c, 4)]; for (const s of [-1, 1]) fm.push(pipe([[s * 0.026, 0.19, -0.38], [s * 0.034, 0.115, -0.47]], 0.008, 0xaab2b4, 4)); q.g.add(piece(sm, soft()), piece(fm, metal())); q.roll.push({ o: put(q.g, small(0.112, 0.05, 0x59b7d8), 0, 0.112, -0.47), r: 0.112 }); q.hands = 'puck'; return q;
+  },
+  // 가벼운 접이식 전동휠체어: 작은 바퀴와 조이스틱
+  fold() {
+    const g = new THREE.Group(), fm = [], sm = [], roll = [], casters = [], T = 0x23292c, O = 0xe8762c; for (const s of [-1, 1]) {
+      fm.push(pipe([[s * 0.21, 0.17, -0.2], [s * 0.21, 0.5, 0.14]], 0.016, T, 6), pipe([[s * 0.225, 0.19, 0.34], [s * 0.225, 0.47, -0.16]], 0.016, O, 6), pipe([[s * 0.205, 0.5, -0.2], [s * 0.205, 0.505, 0.16], [s * 0.19, 0.36, 0.36], [s * 0.15, 0.1, 0.45]], 0.014, T, 26), pipe([[s * 0.21, 0.46, -0.16], [s * 0.205, 0.9, -0.24], [s * 0.2, 0.93, -0.34]], 0.014, T, 20)); sm.push(pipe([[s * 0.2, 0.93, -0.26], [s * 0.2, 0.935, -0.35]], 0.018, 0x1d2326, 4), rbox(0.075, 0.1, 0.22, 0x33393c, s * 0.13, 0.4, -0.06), slab(0.076, 0.012, 0.1, O, s * 0.13, 0.4, 0.056)); roll.push({ o: put(g, small(0.155, 0.06, 0x9aa2a4), s * 0.265, 0.155, -0.16), r: 0.155 });
+      const c = new THREE.Group(), w = small(0.088, 0.04, 0x9aa2a4); w.position.set(0, -0.112, -0.03); c.add(w, piece([pipe([[0, 0, 0], [s * 0.03, -0.05, -0.01], [s * 0.03, -0.112, -0.03]], 0.008, 0xaab2b4, 8)], metal())); c.position.set(s * 0.235, 0.2, 0.33); g.add(c); casters.push({ c, wheel: w, r: 0.088 }); }
+    fm.push(pipe([[-0.21, 0.2, -0.18], [0.21, 0.2, -0.18]], 0.012, T, 2), pipe([[-0.15, 0.1, 0.45], [0.15, 0.1, 0.45]], 0.011, T, 2)); sm.push(rbox(0.4, 0.06, 0.4, 0x23292c, 0, 0.515, 0.0), rbox(0.39, 0.05, 0.38, 0x2c3337, 0, 0.72, -0.235, Math.PI / 2 - 0.1), slab(0.3, 0.012, 0.012, O, 0, 0.9, -0.215), slab(0.3, 0.014, 0.17, 0x2b3135, 0, 0.085, 0.5, -0.12)); stick(sm, fm); g.add(piece(fm, metal()), piece(sm, soft())); return { g, bigs: [], casters, roll, hands: 'stick' };
+  },
+  // 수·전동 휠체어: 바퀴 속 모터. 손으로도 밀고 조이스틱으로도 간다
+  hub() { const q = wheelchair(0x2f86a6, { frame: 0x1f2426 }), sm = [rbox(0.24, 0.12, 0.18, 0x2c3337, 0, 0.36, -0.03), slab(0.1, 0.05, 0.004, 0x59b7d8, 0, 0.37, 0.062)], fm = []; for (const s of [-1, 1]) sm.push(loft([[-0.03, 0.07, 0.07], [-0.024, 0.094, 0.094], [0.024, 0.094, 0.094], [0.03, 0.07, 0.07]], 0xb9bfc1, 30).rotateZ(Math.PI / 2).translate(s * 0.31, 0.305, -0.06)); stick(sm, fm); q.g.add(piece(sm, soft()), piece(fm, metal())); q.hands = 'stick'; return q; },
+  // 접이식 전동 스쿠터: 손잡이 기둥을 잡고 탄다
+  scooter() {
+    const g = new THREE.Group(), B = 0x2f6fae, D = 0x23292c, roll = [], fm = [pipe([[0, 0.14, 0.62], [0, 0.5, 0.52], [0, 0.86, 0.4]], 0.021, 0xb9bfc1, 14), pipe([[-0.23, 0.9, 0.34], [-0.12, 0.915, 0.39], [0.12, 0.915, 0.39], [0.23, 0.9, 0.34]], 0.013, D, 20), pipe([[0, 0.14, -0.12], [0, 0.48, -0.06]], 0.024, 0xb9bfc1, 4)], sm = [rbox(0.36, 0.045, 0.62, D, 0, 0.13, 0.2), rbox(0.3, 0.012, 0.44, 0x3b4347, 0, 0.158, 0.28), rbox(0.38, 0.12, 0.26, D, 0, 0.2, -0.2), slab(0.3, 0.02, 0.006, B, 0, 0.22, -0.335), rbox(0.42, 0.065, 0.4, B, 0, 0.515, -0.01), rbox(0.4, 0.055, 0.34, B, 0, 0.71, -0.235, Math.PI / 2 - 0.12), rbox(0.17, 0.05, 0.1, 0x14181a, 0, 0.93, 0.385, 0.5), slab(0.1, 0.004, 0.05, 0x59d08a, 0, 0.957, 0.37, 0.5), rbox(0.16, 0.14, 0.08, B, 0, 0.34, 0.6)]; for (const s of [-1, 1]) { sm.push(pipe([[s * 0.15, 0.908, 0.375], [s * 0.24, 0.895, 0.33]], 0.018, 0x1d2326, 5), pipe([[s * 0.2, 0.9, -0.255], [s * 0.2, 0.905, -0.34]], 0.017, D, 4), rbox(0.05, 0.03, 0.24, D, s * 0.25, 0.7, 0)); fm.push(pipe([[s * 0.23, 0.52, -0.16], [s * 0.25, 0.69, -0.12]], 0.011, D, 4), pipe([[s * 0.18, 0.78, -0.24], [s * 0.2, 0.9, -0.27]], 0.011, D, 4)); roll.push({ o: put(g, small(0.112, 0.055), s * 0.22, 0.112, -0.24), r: 0.112 }, { o: put(g, small(0.105, 0.05), s * 0.1, 0.105, 0.64), r: 0.105 }); }
+    g.add(piece(fm, metal()), piece(sm, soft())); return { g, bigs: [], casters: [], roll, hands: 'bar', bar: [0.2, 0.905, 0.35] };
+  },
+  // 스포츠형: 바퀴가 여덟 팔 자로 벌어져 빠르고 잘 돈다
+  sport() { const q = wheelchair(0x2f9fd0, { frame: 0x2f9fd0, camber: 0.24, wide: 0.05, bag: false, spoke: 0x2f7fd0 }), fm = [pipe([[-0.17, 0.12, 0.47], [-0.19, 0.12, 0.62], [0, 0.12, 0.67], [0.19, 0.12, 0.62], [0.17, 0.12, 0.47]], 0.012, 0x2f9fd0, 26)]; q.g.add(piece(fm, metal())); q.fast = 1; return q; },
+  // 산길용: 우툴두툴한 큰 바퀴 둘과 뒤쪽 작은 바퀴, 두 손으로 젓는 지렛대
+  trike() {
+    const q = wheelchair(0x2b63b0, { frame: 0x2b63b0, wide: 0.03, casters: false, bag: false, knob: true, spoke: 0x9aa2a4 }), fm = [pipe([[0, 0.3, -0.06], [0, 0.34, -0.26], [0, 0.29, -0.44], [0, 0.14, -0.5]], 0.018, 0x2b63b0, 16), pipe([[-0.17, 0.26, 0.4], [-0.12, 0.22, 0.1], [0, 0.29, -0.06]], 0.013, 0x2b63b0, 10), pipe([[0.17, 0.26, 0.4], [0.12, 0.22, 0.1], [0, 0.29, -0.06]], 0.013, 0x2b63b0, 10)], sm = [rbox(0.34, 0.05, 0.2, 0x23292c, 0, 0.98, -0.255, Math.PI / 2 - 0.05)]; q.g.add(piece(fm, metal()), piece(sm, soft())); q.roll.push({ o: put(q.g, small(0.135, 0.065), 0, 0.135, -0.5), r: 0.135 });
+    q.levers = [-1, 1].map((s) => { const l = new THREE.Group(); l.position.set(s * 0.272, 0.31, 0.02); l.add(piece([pipe([[0, 0, 0], [0, 0.3, 0.03], [0, 0.5, 0.05]], 0.012, 0xaab2b4, 8)], metal()), piece([pipe([[0, 0.48, 0.047], [0, 0.6, 0.06]], 0.018, 0x1d2326, 4), pipe([[0, 0.5, 0.07], [0, 0.58, 0.1]], 0.005, 0xaab2b4, 4)], soft())); q.g.add(l); return l; }); q.hands = 'lever'; return q;
+  },
+  // 앞에 끼우는 보조동력: 손잡이가 달린 전동 앞바퀴
+  front() {
+    const q = wheelchair(0xe8762c), D = 0x23292c, fm = [pipe([[0, 0.36, 0.84], [0, 0.62, 0.68], [0, 0.88, 0.42]], 0.019, D, 14), pipe([[-0.26, 0.93, 0.3], [-0.2, 0.93, 0.38], [0.2, 0.93, 0.38], [0.26, 0.93, 0.3]], 0.013, D, 24), pipe([[-0.17, 0.27, 0.4], [-0.1, 0.36, 0.62], [0, 0.42, 0.79]], 0.013, 0xaab2b4, 10), pipe([[0.17, 0.27, 0.4], [0.1, 0.36, 0.62], [0, 0.42, 0.79]], 0.013, 0xaab2b4, 10)], sm = [rbox(0.13, 0.2, 0.1, 0x14181a, 0, 0.6, 0.72, -0.55), slab(0.09, 0.02, 0.006, 0x59d08a, 0, 0.665, 0.735, -0.55), rbox(0.1, 0.03, 0.06, 0x14181a, 0, 0.955, 0.38, 0.5), dye(new THREE.SphereGeometry(0.035, 14, 10).scale(1, 1, 0.6).translate(0, 0.47, 0.86), 0xfdf4d8), dye(new THREE.TorusGeometry(0.2, 0.012, 6, 20, Math.PI * 0.8).rotateY(Math.PI / 2).rotateX(-0.3).scale(5, 1, 1).translate(0, 0.18, 0.86), D)]; for (const s of [-1, 1]) { fm.push(pipe([[s * 0.045, 0.38, 0.84], [s * 0.05, 0.18, 0.86]], 0.011, D, 4)); sm.push(pipe([[s * 0.21, 0.93, 0.365], [s * 0.265, 0.93, 0.295]], 0.017, 0x1d2326, 5)); } q.g.add(piece(fm, metal()), piece(sm, soft())); q.roll.push({ o: put(q.g, small(0.18, 0.06, 0x9aa2a4), 0, 0.18, 0.86), r: 0.18 }); q.hands = 'bar'; q.bar = [0.23, 0.93, 0.335]; return q;
+  },
+};
 /** 감귤 상자. 바닥이 y=0 */
 export function tangerineBox() {
   const o = [slab(0.34, 0.016, 0.24, 0x9c7142, 0, 0.008, 0)]; for (const s of [-1, 1]) for (const h of [0.035, 0.09]) o.push(slab(0.34, 0.044, 0.012, 0xc4965f, 0, h, s * 0.12), slab(0.012, 0.044, 0.24, 0xc4965f, s * 0.17, h, 0));
@@ -78,49 +122,67 @@ export function beachChair() {
 }
 
 /** 주인공과 휠체어. 앞이 -z. */
-export function rider() {
+const glow = (c) => once('glow' + c, () => new THREE.MeshBasicMaterial({ color: c }));
+const DECO = {
+  light() { const g = new THREE.Group(); for (let i = 0; i < 4; i++) g.add(new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.006, 6, 40).rotateY(Math.PI / 2), glow(0xffb84d))); return g; },
+  flag() { const red = 0xd6303f, sm = [pipe([[0.17, 0.5, -0.27], [0.17, 1.1, -0.3], [0.17, 1.62, -0.34]], 0.006, 0xd5dadb, 6)]; for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; sm.push(dye(new THREE.SphereGeometry(0.05, 12, 8).scale(1, 1, 0.35).translate(0.17 + Math.cos(a) * 0.05, 1.66 + Math.sin(a) * 0.05, -0.34), red)); } sm.push(dye(new THREE.SphereGeometry(0.028, 12, 8).scale(1, 1, 0.9).translate(0.17, 1.66, -0.335), 0xf2c02e), dye(new THREE.SphereGeometry(0.05, 10, 6).scale(1, 0.4, 0.2).rotateZ(0.6).translate(0.26, 1.6, -0.34), 0x35562c)); const g = new THREE.Group(); g.add(piece(sm, soft())); return g; },
+};
+/** look: 옷과 얼굴, id: 처음 타는 보조기기. 비우면 주인공 */
+export function rider(look = {}, id = 'manual') {
   const root = new THREE.Group(), all = new THREE.Group(); all.rotation.y = Math.PI; root.add(all); // 안쪽은 +z를 앞으로 만든다
-  const { g: chair, bigs, casters } = wheelchair(0xe8762c), { g: beach, wheels } = beachChair(); beach.visible = false;
-  const k = human(HERO), body = new THREE.Group(); body.add(k.root); k.hips.position.set(0, 0.625, -0.09);
+  const made = {}, decos = {}; let decoOn = [];
+  const { g: beach, wheels } = beachChair(); beach.visible = false; let cur, gear = '';
+  const use = (id) => { if (id === gear || !GEAR[id]) return; if (cur) cur.g.visible = false; gear = id; cur = made[id]; if (!cur) { cur = made[id] = GEAR[id](); all.add(cur.g); } cur.g.visible = !onBeach; };
+  const k = human({ ...HERO, face: 'face-hero', hairdo: 'pony+', body: 'body-hero', ...look }), body = new THREE.Group(); body.add(k.root); k.hips.position.set(0, 0.625, -0.09);
   k.legs.forEach(({ s, hip, knee }) => { hip.rotation.set(-1.5, 0, s * 0.05, 'XYZ'); knee.rotation.x = 1.17; });
   const phones = piece([dye(new THREE.TorusGeometry(0.1, 0.0095, 8, 26, Math.PI).translate(0, 0.12, 0), 0xe8762c), ...[-1, 1].map((s) => dye(new THREE.CylinderGeometry(0.04, 0.036, 0.034, 20).rotateZ(Math.PI / 2).translate(s * 0.095, 0.098, 0), 0x22282b)), ...[-1, 1].map((s) => dye(new THREE.CylinderGeometry(0.03, 0.03, 0.01, 18).rotateZ(Math.PI / 2).translate(s * 0.115, 0.098, 0), 0xe8762c))]); phones.visible = false; k.head.add(phones);
   const shades = piece([-1, 1].flatMap((s) => [dye(new THREE.SphereGeometry(0.022, 14, 10).scale(1.1, 0.85, 0.35).translate(s * 0.031, 0.104, 0.092), 0x14181a), dye(new THREE.BoxGeometry(0.005, 0.006, 0.09).translate(s * 0.076, 0.107, 0.045), 0x14181a)]), metal()); shades.visible = false; k.head.add(shades);
   const vest = lifeVest(0xffc52e); vest.visible = false; k.upper.add(vest);
-  const shadow = contact(1.05, 1.5); all.add(chair, beach, body, shadow);
+  const medal = piece([...[-1, 1].map((s) => pipe([[s * 0.075, 0.5, 0.03], [s * 0.07, 0.42, 0.128], [s * 0.012, 0.275, 0.155]], 0.007, 0x2f86a6, 10)), dye(new THREE.CylinderGeometry(0.045, 0.045, 0.012, 28).rotateX(Math.PI / 2 - 0.12).translate(0, 0.235, 0.162), 0xf2b632), dye(new THREE.TorusGeometry(0.043, 0.006, 8, 28).rotateX(-0.12).translate(0, 0.235, 0.165), 0xd98f1c)], metal()); medal.visible = false; k.upper.add(medal);
+  const bib = textPanel([look.no || '64', '제주, 모두의 길'], { w: 0.2, h: 0.14, bg: '#ffffff', fg: '#c44a16', size: 400 }); bib.position.set(0, 0.31, 0.142); bib.rotation.x = -0.12; bib.visible = false; k.upper.add(bib);
+  const shadow = contact(1.05, 1.5); all.add(beach, body, shadow);
   const GRIP = { back: 0.74, y: 0.95, z: 0.38, x: 0.195 }, BEACH = { back: 1.12, y: 0.99, z: 0.62, x: 0.17 }; let pose = null, clock = 0;
-  let phase = 0, onBeach = false, isPushed = false, box = null, seated = 0, act = 0; const goal = new V(), lap = new V(), rim = new V();
+  var onBeach = false; let slap = 0, phase = 0, isPushed = false, box = null, act = 0; const goal = new V(), lap = new V(), rim = new V();
   /** 바퀴 고리 위의 점(각도 a, 0이 맨 위 +가 앞)을 몸통 좌표로 옮긴다 */
   const local = (v) => { v.sub(k.hips.position); const c = Math.cos(-k.upper.rotation.x), n = Math.sin(-k.upper.rotation.x), y = v.y * c - v.z * n, z = v.y * n + v.z * c; return v.set(v.x, y, z); };
+  use(id);
   root.userData = {
     kit: k, headphones(on) { phones.visible = on; }, shades(on) { shades.visible = on; },
     /** 다른 사람이 밀어 주는 동안에는 손을 무릎에 둔다 */
     pushed(on) { isPushed = !!on; },
     /** 무릎에 올려 나르는 감귤 상자 */
     carry(on) { if (on && !box) { box = tangerineBox(); box.position.set(0, 0.655, 0.27); body.add(box); } if (box) box.visible = !!on; },
-    beach(on) { onBeach = on; chair.visible = !on; beach.visible = on; body.position.set(0, on ? -0.13 : 0, on ? 0.02 : 0); k.legs.forEach(({ s, hip, knee }) => { hip.rotation.x = on ? -1.52 : -1.5; hip.rotation.z = s * (on ? 0.03 : 0.05); knee.rotation.x = on ? 0.14 : 1.17; }); },
+    /** 보조기기를 바꿔 탄다 */
+    gear(id) { if (id) use(id); return gear; },
+    /** 귤로 꾸민 것: 바퀴 조명, 동백 깃발 */
+    deco(list) { for (const n of Object.keys(DECO)) { const on = list.includes(n); if (on && !decos[n]) { decos[n] = DECO[n](); all.add(decos[n]); } if (decos[n]) decos[n].visible = on && !onBeach; } if (decos.light) { const at = cur.bigs.length ? [-1, 1].map((s) => [s * 0.34, HUB.y, HUB.z, 0.2]) : cur.roll.slice(0, 4).map(({ o, r }) => { cur.g.updateMatrixWorld(true); const v = cur.g.worldToLocal(o.getWorldPosition(new V())); return [v.x + (Math.sign(v.x) || 0) * 0.035, v.y, v.z, r * 0.78]; }); decos.light.children.forEach((m, i) => { m.visible = !!at[i]; if (at[i]) { m.position.set(...at[i].slice(0, 3)); m.scale.setScalar(at[i][3] / 0.2); } }); } decoOn = list; },
+    /** 완주 메달과 가슴 번호 */
+    medal(on) { medal.visible = !!on; }, bib(on) { bib.visible = !!on; },
+    beach(on) { onBeach = on; root.userData.deco(decoOn); cur.g.visible = !on; beach.visible = on; body.position.set(0, on ? -0.13 : 0, on ? 0.02 : 0); k.legs.forEach(({ s, hip, knee }) => { hip.rotation.x = on ? -1.52 : -1.5; hip.rotation.z = s * (on ? 0.03 : 0.05); knee.rotation.x = on ? 0.14 : 1.17; }); },
     vest(on) { vest.visible = !!on; },
     /** 뒤에서 미는 사람이 설 자리와 손잡이 자리(뒤로 몇 m, 높이, 좌우) */
     get grip() { return onBeach ? BEACH : GRIP; },
     /** 사진 자세: 'cheer' 두 팔 번쩍, 'wave' 손 흔들기, null 평소 */
     pose(v) { pose = v || null; }, beachRoot: beach,
-    /** 자동차로 옮겨 타기. a: 몸이 좌석으로 옮겨 앉은 정도, b: 휠체어를 접어 뒷자리에 실은 정도. to = 좌석과 짐칸 자리 */
-    transfer(a = 0, b = 0, to) {
-      seated = a; const e = a * a * (3 - 2 * a); body.position.set(-(to?.x || 0) * e, (to?.y || 0) * e + Math.sin(a * Math.PI) * 0.1, -(to?.z || 0) * e); shadow.visible = a < 0.5;
-      const f = Math.min(1, b / 0.3), back = Math.min(1, Math.max(0, (b - 0.25) / 0.3)), inn = Math.max(0, (b - 0.55) / 0.45), q = inn * inn * (3 - 2 * inn); chair.scale.x = 1 - 0.55 * f; chair.position.set(-(to?.cx || 0) * q, (to?.cy || 0) * Math.min(1, q * 2.2), -(to?.cz || 0) * back + 0); beach.position.set(0, 0, 0);
-    },
+    /** 길가 사람과 손뼉을 마주친다. 1 오른쪽, -1 왼쪽, 0 없음 */
+    five(s) { slap = s; },
     animate(dt, speed, side, slope) {
       clock += dt;
+      const { bigs, casters, hands } = cur; cur.roll.forEach(({ o, r }) => { o.rotation.x += (speed * dt) / r; });
       bigs.forEach((b, i) => { b.rotation.x += ((speed + (i ? -1 : 1) * side * -0.35 * Math.min(1, Math.abs(speed) + 0.4)) * dt) / R; }); wheels.forEach((b) => { b.rotation.x += (speed * dt) / b.userData.r; });
-      const steer = THREE.MathUtils.clamp(-side * 0.75, -1.1, 1.1) + (speed < -0.1 ? Math.PI : 0); casters.forEach(({ c, wheel }) => { c.rotation.y = damp(c.rotation.y, steer, dt * 7); wheel.rotation.x += (speed * dt) / 0.062; }); // 앞바퀴는 가는 쪽으로 늦게 따라 돈다
-      const moving = Math.min(1, Math.abs(speed) / 1.2) * (onBeach || seated || isPushed ? 0 : 1); act = damp(act, moving, dt * 5); const rate = 3.6 + Math.abs(speed) * 0.75; phase += dt * rate * moving;
+      const steer = THREE.MathUtils.clamp(-side * 0.75, -1.1, 1.1) + (speed < -0.1 ? Math.PI : 0); casters.forEach(({ c, wheel, r = 0.062 }) => { c.rotation.y = damp(c.rotation.y, steer, dt * 7); wheel.rotation.x += (speed * dt) / r; }); // 앞바퀴는 가는 쪽으로 늦게 따라 돈다
+      const moving = Math.min(1, Math.abs(speed) / 1.2) * (onBeach || isPushed || (hands !== 'rim' && hands !== 'lever') ? 0 : 1); act = damp(act, moving, dt * 5); const rate = 3.6 + Math.abs(speed) * 0.75; phase += dt * rate * moving;
       // 한 번 밀기: 앞 45%는 고리를 잡고 밀고, 나머지는 손을 떼어 뒤로 돌아온다
       const u = (phase / (Math.PI * 2)) % 1, push = u < 0.45, w = push ? u / 0.45 : (u - 0.45) / 0.55, sw = w * w * (3 - 2 * w), ang = push ? -0.42 + sw * 1.24 : 0.82 - sw * 1.24, off = push ? 0 : Math.sin(w * Math.PI) * 0.075, thrust = push ? Math.sin(w * Math.PI) : -0.25 * Math.sin(w * Math.PI);
       const lean = act * (0.13 + thrust * 0.11) + Math.max(0, slope) * 1.5 + Math.min(0, slope) * 0.7; k.upper.rotation.x = damp(k.upper.rotation.x, THREE.MathUtils.clamp(lean + (onBeach ? (pose ? -0.2 : -0.36) : 0), -0.42, 0.5), dt * 9); k.upper.rotation.y = damp(k.upper.rotation.y, -side * 0.1, dt * 4); k.upper.rotation.z = damp(k.upper.rotation.z, side * 0.05, dt * 4);
       k.head.rotation.x = -k.upper.rotation.x * 0.75; k.head.rotation.y = damp(k.head.rotation.y, -side * 0.3, dt * 4);
       k.arms.forEach((a) => {
         if (pose === 'cheer' || (pose === 'wave' && a.s > 0)) { const q = Math.min(1, dt * 7), w = Math.sin(clock * (pose === 'cheer' ? 5 : 6)); a.sh.rotation.x = damp(a.sh.rotation.x, 0, q); a.sh.rotation.z = damp(a.sh.rotation.z, a.s * (pose === 'cheer' ? 2.62 + w * 0.08 : 2.3), q); a.el.rotation.x = damp(a.el.rotation.x, -0.25, q); a.el.rotation.z = damp(a.el.rotation.z, a.s * (pose === 'cheer' ? 0.1 : 0.35 + w * 0.42), q); return; }
-        const r = RIM + 0.012 + off; rim.set(a.s * (HUB.x + 0.034 + off * 0.5), HUB.y + Math.cos(ang) * r, HUB.z + Math.sin(ang) * r); local(rim);
-        if (seated > 0.6) lap.set(a.s * 0.14, 0.93, 0.33); else if (onBeach) lap.set(a.s * 0.385, 0.93, 0.06); else lap.set(a.s * 0.1, 0.72, 0.2); local(lap); goal.copy(lap).lerp(rim, act); reach(a, goal.x, goal.y, goal.z, Math.min(1, dt * 16)); a.el.rotation.z = damp(a.el.rotation.z, -a.s * 0.1 * (1 - act), dt * 6);
+        if (slap && a.s === -slap) { goal.set(a.s * 0.62, 1.24, 0.3); reach(a, ...local(goal).toArray(), Math.min(1, dt * 20)); return; }
+        if (hands === 'lever' && !onBeach && !isPushed) { const q = -0.26 + Math.sin(phase + (a.s > 0 ? 0 : 0)) * 0.3 * act + 0.3; cur.levers[a.s > 0 ? 1 : 0].rotation.x = q; goal.set(a.s * 0.285, 0.31 + Math.cos(q) * 0.55, 0.075 + Math.sin(q) * 0.55); reach(a, ...local(goal).toArray(), Math.min(1, dt * 18)); a.el.rotation.z = damp(a.el.rotation.z, 0, dt * 6); return; }
+        if (hands === 'bar' && !onBeach && !isPushed) { goal.set(a.s * cur.bar[0], cur.bar[1] + 0.02, cur.bar[2]); reach(a, ...local(goal).toArray(), Math.min(1, dt * 16)); a.el.rotation.z = damp(a.el.rotation.z, 0, dt * 6); return; }
+        const r = RIM + 0.012 + off; rim.set(a.s * (HUB.x + 0.034 + (cur.fast ? 0.0 : 0) + off * 0.5), HUB.y + Math.cos(ang) * r, HUB.z + Math.sin(ang) * r); local(rim);
+        if (onBeach) lap.set(a.s * 0.385, 0.93, 0.06); else if (hands === 'stick' && !isPushed) lap.set(a.s * 0.262, a.s < 0 ? 0.81 : 0.755, a.s < 0 ? 0.215 : 0.13); else if (hands === 'puck' && a.s < 0 && !isPushed) lap.set(-0.2, 0.62, 0.2); else lap.set(a.s * 0.1, 0.72, 0.2); local(lap); goal.copy(lap).lerp(rim, act); reach(a, goal.x, goal.y, goal.z, Math.min(1, dt * 16)); a.el.rotation.z = damp(a.el.rotation.z, -a.s * 0.1 * (1 - act), dt * 6);
       });
     },
   };

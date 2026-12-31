@@ -159,6 +159,57 @@ export function liftVan() {
   g.userData = { floor: F, back: L, roll, belts: (on) => { belts.visible = on; }, set(v) { up = v; pose(); }, open(k) { out = k; pose(); } }; pose(); g.add(contact(W + 0.6, L * 2 + 0.5)); return g;
 }
 
+const grow = (o, d = 0.03) => { const cz = o.reduce((q, p) => q + p[0], 0) / o.length, cy = o.reduce((q, p) => q + p[1], 0) / o.length; return o.map(([z, y]) => [z + Math.sign(z - cz) * d, y + Math.sign(y - cy) * d]); }; // 유리는 창보다 조금 크게 해 틈으로 차체가 비치지 않게 한다
+// ── 휠체어째 타는 승합차: 옆문 바닥 밑에서 두 단 경사로가 나온다 ──
+// 실제 휠체어 승차 차량의 승하차 순서를 따랐다: 옆문 열기 → 경사로 꺼내기 → 이탈 방지판 세우기 → 뒤에서 밀어 올리기 → 앞을 보고 고정하기.
+export const RVAN = { W: 1.9, F: 0.4, L: 2.35, door: 0.12, wide: 1.13, r1: 0.95, r2: 1.75, seat: [0.02, 0.24] };
+const rampVanGeo = () => once('rampVan', () => {
+  const { W, F, L } = RVAN, k = new Kit(), bump = [[-2.27, 0.28], [-L, 0.46], [-L - 0.01, 0.74], [-2.29, 1.0]], hood = [[-2.29, 1.0], [-2.14, 1.13], [-1.96, 1.2]], shield = [[-1.96, 1.2], [-1.2, 1.9]], roof = [[-1.2, 1.9], [-0.86, 2.02], [0, 2.07], [1.6, 2.07], [2.16, 2.03]], rear = [[2.16, 2.03], [2.31, 1.92], [2.35, 1.2]], tail = [[2.35, 1.2], [2.38, 0.6], [2.3, 0.28]];
+  const S = shell({ W, top: [...bump, ...hood, ...shield, ...roof, ...rear, ...tail], belt: 1.15, tumble: 0.1, inset: 0.09, round: 0.17, mid: [-L + 0.9, 1.05, L - 0.4] });
+  const outline = [...bump, ...hood, ...shield, ...roof, ...rear, ...tail, ...arch(1.52, 0.42), ...arch(-1.55, 0.42)], gate = [[-0.45, 0.36], [-0.45, 1.92], [0.68, 1.92], [0.68, 0.36]], w1 = [[-1.66, 1.22], [-1.14, 1.72], [-0.58, 1.82], [-0.58, 1.22]], w2 = [[-0.36, 1.22], [-0.36, 1.84], [0.6, 1.85], [0.6, 1.22]], w3 = [[0.8, 1.22], [0.8, 1.85], [2.06, 1.82], [2.16, 1.26]];
+  k.add('body', soften(merge([S.side(1, outline, [w1, w2, w3].map((w) => grow(w, 0.022))), S.side(-1, outline, [grow(w1, 0.022), gate, grow(w3, 0.022)]), S.strip(bump, 0.07), S.strip(roof, 0.04), S.strip(tail, 0.05)]), 0.88)); k.add('gloss', soften(S.strip(hood, 0.055), 0.8)).add('glass', S.strip(shield, 0.06)).add('gloss', S.strip(rear, 0.045));
+  for (const s of [-1, 1]) {
+    for (const w of s < 0 ? [w1, w3] : [w1, w2, w3]) k.add('glass', S.side(s, grow(w), [], -0.014));
+    // 창을 하나로 잇는 검은 띠와 아래쪽 검은 몰딩
+    const cut = (a, b, h) => k.add('gloss', S.side(s, [[a, 1.14], [a, 1.9], [b, 1.9], [b, 1.14]], h, 0.013, 0.1)); k.add('gloss', S.side(s, [[-1.86, 1.16], [-1.2, 1.84], [-0.5, 1.9], [-0.5, 1.14], [-1.86, 1.14]], [w1], 0.013, 0.1)); if (s > 0) cut(-0.45, 0.68, [w2]); cut(0.72, 2.2, [w3]);
+    const mold = (a, b) => k.add('trim', S.side(s, [[a, 0.29], [b, 0.29], [b, 0.5], [a, 0.5]], [], 0.007)); mold(-1.12, s < 0 ? -0.47 : 1.1); if (s < 0) mold(0.7, 1.1); mold(-2.25, -1.98); mold(1.95, 2.28);
+    for (const z of [-1.55, 1.52]) { const o = arch(z, 0.47, 0.28), i = arch(z, 0.42, 0.28).reverse(); k.add('trim', S.side(s, [...o, ...i], [], 0.008)); }
+    for (const z of s > 0 ? [-1.2, -0.48, 0.7] : [-1.2, 0.72]) k.add('dark', S.side(s, [[z, 0.5], [z + 0.011, 0.5], [z + 0.011, 1.14], [z, 1.14]], [], 0.003)); k.soft('body', 0.024, 0.04, 0.2, s * (W / 2 + 0.01), 1.02, -0.66, 0.012);
+    k.soft('lampW', 0.03, 0.34, 0.05, s * 0.8, 0.93, -L + 0.0, 0.012, 0.12, 0, s * 0.5).soft('lampW', 0.2, 0.07, 0.06, s * 0.62, 0.76, -L - 0.05, 0.02).soft('lampR', 0.07, 0.72, 0.06, s * 0.83, 0.98, L - 0.035, 0.02).soft('gloss', 0.13, 0.24, 0.17, s * 1.09, 1.3, -1.5, 0.05).rod('trim', 0.02, [s * 0.93, 1.24, -1.45], [s * 1.06, 1.27, -1.48]);
+  }
+  k.soft('trim', 1.5, 0.2, 0.1, 0, 0.4, -L - 0.02, 0.04).box('plate', 0.44, 0.12, 0.02, 0, 0.56, -L - 0.085).soft('trim', 1.6, 0.2, 0.1, 0, 0.4, L + 0.0, 0.04).box('plate', 0.44, 0.12, 0.02, 0, 0.86, L + 0.075);
+  // 실내: 평평한 바닥, 앞좌석, 접어 세운 뒷좌석
+  k.box('floor', W - 0.16, 0.03, 2.9, 0, F - 0.015, 0.72).box('dark', W - 0.18, 0.1, 4.1, 0, F - 0.16, 0.1).box('ceil', W - 0.4, 0.02, 3.2, 0, 2.0, 0.55).box('light', 0.16, 0.02, 0.5, 0.2, 1.985, 0.5).box('dark', W - 0.24, 0.5, 0.4, 0, 0.98, -1.72).soft('trim', W - 0.26, 0.12, 0.5, 0, 1.2, -1.6, 0.04).box('gloss', 0.34, 0.2, 0.02, 0.02, 1.36, -1.42, -0.2);
+  k.add('dark', new THREE.TorusGeometry(0.18, 0.018, 8, 28), -0.42, 1.22, -1.36, -0.5).rod('dark', 0.03, [-0.42, 1.2, -1.4], [-0.42, 1.08, -1.62]); for (const x of [-0.42, 0.46]) seatAt(k, x, F + 0.36, -1.0, 0.5, 'cloth');
+  for (const x of [-0.45, 0.45]) { k.soft('cloth', 0.62, 0.14, 0.46, x, F + 0.42, 1.44, 0.05, -1.35).soft('cloth', 0.62, 0.66, 0.13, x, F + 0.68, 1.66, 0.05, 0.1).soft('cloth', 0.3, 0.18, 0.1, x, F + 1.1, 1.72, 0.04, 0.1).box('trim', 0.5, 0.3, 0.3, x, F + 0.15, 1.62); }
+  for (const s of [-1, 1]) { k.box('trim', 0.03, 0.62, s > 0 ? 2.0 : 1.3, s * (W / 2 - 0.12), F + 0.36, s > 0 ? 0.8 : 1.4); k.rod('trim', 0.018, [s * 0.76, 1.74, 0.8], [s * 0.76, 1.74, 1.1]); }
+  // 바닥의 노란 자리 표시: 네 모서리의 ㄱ자
+  const [cx, cz] = RVAN.seat; for (const sx of [-1, 1]) for (const sz of [-1, 1]) k.box('yellow', 0.18, 0.006, 0.035, cx + sx * 0.33, F + 0.003, cz + sz * 0.62).box('yellow', 0.035, 0.006, 0.2, cx + sx * 0.405, F + 0.003, cz + sz * 0.535);
+  for (const sx of [-1, 1]) for (const z of [cz - 0.74, cz + 0.72]) k.soft('dark', 0.09, 0.025, 0.12, cx + sx * 0.36, F + 0.012, z, 0.01); k.box('yellow', 0.05, 0.012, RVAN.wide - 0.06, -W / 2 + 0.11, F + 0.004, RVAN.door);
+  const d = new Kit(), leaf = [[-0.45, 0.33], [-0.45, 1.92], [0.68, 1.92], [0.68, 0.33]]; d.add('body', soften(S.side(-1, leaf, [grow(w2, 0.022)]), 0.9)).add('glass', S.side(-1, grow(w2), [], -0.014)).add('gloss', S.side(-1, [[-0.45, 1.14], [-0.45, 1.9], [0.68, 1.9], [0.68, 1.14]], [w2], 0.013, 0.1)).add('trim', S.side(-1, [[-0.45, 0.33], [0.68, 0.33], [0.68, 0.5], [-0.45, 0.5]], [], 0.007)).add('trim', S.side(-1, [[-0.42, 0.4], [-0.42, 1.18], [0.65, 1.18], [0.65, 0.4]], [], -0.07)).soft('body', 0.024, 0.04, 0.2, -W / 2 - 0.01, 1.02, -0.3, 0.012);
+  return { shell: k.bake(), door: d.bake() };
+});
+/** 휠체어째 타는 승합차. 옆문은 왼쪽(-x), 앞이 -z. 움직이는 곳: door(0~1), ramp(0~1), guard(0~1), strap(0~4), belt(0~1) */
+export function rampVan(color = 0xf4f4f0) {
+  const { W, F, L, door: DZ, wide, r1, r2, seat: [cx, cz] } = RVAN, body = skinPaint(color), gloss = paint(0x14181a, 0.16, { metalness: 0.2, side: THREE.DoubleSide, envMapIntensity: 1.3 }), cloth = paint(0x4a4f52, 0.92), own = { body, gloss, cloth, ceil: paint(0xd9d6cd, 0.9) }, geo = rampVanGeo(), g = assemble(geo.shell, own);
+  const roll = wheels(g, [[0.83, -1.55], [-0.83, -1.55], [0.83, 1.52], [-0.83, 1.52]], 0.345, 0.22);
+  const slide = assemble(geo.door, own); g.add(slide); for (const s of [-1, 1]) letters(text(s < 0 ? slide : g, '휠체어째 타는 차', { w: 0.95, h: 0.17, size: 150 }, s * (W / 2 + 0.014), 0.8, 0.12, s * Math.PI / 2), '#2b6f77');
+  // 경사로: 첫 단이 바닥 밑에서 나오고 둘째 단이 그 안에서 더 나온다. 다 나온 뒤에 끝이 땅으로 내려온다
+  const hinge = new THREE.Group(), one = new THREE.Group(), two = new THREE.Group(), grip = paint(0x2a2e30, 0.95), wing = []; hinge.position.set(-W / 2 + 0.03, F - 0.012, DZ); g.add(hinge); hinge.add(one, two);
+  const stage = (host, len, w, y) => { const k = new Kit(); k.box('grip', len, 0.022, w - 0.06, -len / 2, y, 0).box('yellow', len * 0.98, 0.006, 0.2, -len / 2, y + 0.013, 0); for (const s of [-1, 1]) k.box('chrome', len, 0.04, 0.035, -len / 2, y, s * w / 2); for (let i = 1; i < 8; i++) k.box('trim', 0.014, 0.008, w - 0.1, -len * i / 8, y + 0.014, 0); host.add(assemble(k.bake(), { grip }));
+    for (const s of [-1, 1]) { const v = new THREE.Group(), q = new Kit(); q.box('yellow', len * 0.94, 0.085, 0.018, -len / 2, 0.045, 0).box('dark', len * 0.8, 0.02, 0.022, -len / 2, 0.05, 0); v.position.set(0, y + 0.02, s * (w / 2 - 0.01)); v.add(assemble(q.bake())); host.add(v); wing.push({ v, s }); } };
+  stage(one, r1, 0.86, 0); stage(two, r2 - r1 + 0.06, 0.78, -0.018); two.add(assemble(new Kit().rod('dark', 0.014, [-(r2 - r1) - 0.09, 0.02, -0.16], [-(r2 - r1) - 0.09, 0.02, 0.16]).box('yellow', 0.05, 0.02, 0.76, -(r2 - r1) - 0.05, -0.02, 0).bake()));
+  // 네 귀퉁이 고정 벨트와 세 점 안전벨트
+  const strap = [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([sx, sz]) => { const k = new Kit(), a = [cx + sx * 0.36, F + 0.03, cz + sz * 0.72], b = [cx + sx * 0.21, F + (sz > 0 ? 0.42 : 0.36), cz + sz * 0.24], m = a.map((v, i) => (v + b[i]) / 2); k.rod('web', 0.013, a, b, 6).soft('dark', 0.08, 0.05, 0.13, a[0], a[1], a[2], 0.015).soft('chrome', 0.05, 0.04, 0.08, m[0], m[1], m[2], 0.012).soft('red', 0.03, 0.03, 0.045, m[0], m[1] + 0.025, m[2], 0.01); const o = assemble(k.bake(), { web: paint(0xb9c0c2, 0.8) }); g.add(o); return o; });
+  const ribbon = (pts) => { const c = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), q = new THREE.TubeGeometry(c, 40, 0.024, 6); return q; }, Y = F + 0.625, belt = group(mesh(ribbon([[0.84, 1.8, cz + 0.5], [0.5, Y + 0.62, cz + 0.24], [cx + 0.15, Y + 0.47, cz + 0.05], [cx + 0.03, Y + 0.3, cz - 0.09], [cx - 0.13, Y + 0.1, cz - 0.1], [cx - 0.24, Y - 0.06, cz + 0.05], [cx - 0.36, F + 0.05, cz + 0.4]]).scale(1, 1, 1), paint(0x23282b, 0.85)), mesh(ribbon([[cx + 0.36, F + 0.05, cz + 0.4], [cx + 0.24, Y - 0.04, cz + 0.05], [cx + 0.12, Y + 0.02, cz - 0.12], [cx - 0.12, Y + 0.02, cz - 0.12], [cx - 0.24, Y - 0.05, cz + 0.05]]), paint(0x23282b, 0.85))); g.add(belt);
+  const u = g.userData = { roll, floor: F, foot: -W / 2 + 0.03 - Math.cos(Math.asin(F / r2)) * r2, doorZ: DZ, seat: RVAN.seat, side: -W / 2,
+    door(k) { const e = Math.min(1, k * 5); slide.position.set(-0.075 * e, 0, 1.12 * Math.max(0, (k - 0.1) / 0.9)); },
+    ramp(k) { const a = clamp(k / 0.45), b = clamp((k - 0.4) / 0.3), c = clamp((k - 0.68) / 0.32); hinge.visible = k > 0.01; one.position.x = (1 - a) * r1; two.position.x = one.position.x - (r1 - 0.06) * b; two.position.y = 0; hinge.rotation.z = Math.asin((F - 0.01) / r2) * c * c * (3 - 2 * c); },
+    guard(k) { wing.forEach(({ v, s }) => { v.rotation.x = s * (1 - k) * -Math.PI / 2 * 0.98; }); },
+    strap(n) { strap.forEach((o, i) => { o.visible = i < n; }); }, belt(k) { belt.visible = k > 0.02; } };
+  u.door(0); u.ramp(0); u.guard(0); u.strap(0); u.belt(0); g.add(contact(W + 0.6, L * 2 + 0.4)); return g;
+}
+
 // ── 렌트카 ──
 const CAR = { W: 1.8, L: 2.1 };
 const carGeo = (open) => once('car' + open, () => {

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { paint } from './materials.js';
 import { once } from './jeju.js';
+import { garment } from './cast.js';
 import { dye, human, loft, piece, reach } from './people.js';
 
 // 물놀이: 구명조끼, 물안경, 스노클링하는 사람, 적응형 서핑보드
@@ -10,18 +11,14 @@ const tube = (pts, r, c, seg = 14) => dye(new THREE.TubeGeometry(new THREE.Catmu
 const box = (w, h, d, c, x, y, z) => dye(new THREE.BoxGeometry(w, h, d).translate(x, y, z), c);
 
 /** 구명조끼. 몸통(upper) 좌표에 입힌다 */
-export function lifeVest(color = 0xff6a13) {
-  const O = C(color), W = C(0xf3f6ea), D = C(0x23292c), rows = [[-0.05, 0.196, 0.15], [-0.035, 0.212, 0.168], [0.08, 0.2, 0.162], [0.2, 0.206, 0.168, 0.006], [0.33, 0.21, 0.16, 0.004], [0.41, 0.2, 0.135], [0.455, 0.172, 0.112, -0.004], [0.485, 0.118, 0.095, -0.006]], fine = [];
-  for (let i = 1; i < rows.length; i++) for (let j = 0; j < 7; j++) fine.push([0, 1, 2, 3].map((q) => (rows[i - 1][q] || 0) + ((rows[i][q] || 0) - (rows[i - 1][q] || 0)) * j / 7)); fine.push(rows.at(-1));
-  return piece([loft(fine, (a, y) => (Math.cos(a) > 0.992 ? D : (y > 0.05 && y < 0.075) || (y > 0.19 && y < 0.215) ? D : y > 0.31 && y < 0.35 ? W : O), 56, (a, y) => 1 + 0.012 * Math.cos(y * 48)), box(0.05, 0.034, 0.02, D, 0, 0.062, 0.168), box(0.05, 0.034, 0.02, D, 0, 0.202, 0.178)]);
-}
+export const lifeVest = (color = 0xff6a13) => garment('jacket', color);
 /** 물안경과 숨대롱. 머리 좌표에 씌운다 */
 export function snorkelMask(color = 0x2f86a6) {
   return piece([loft([[0.074, 0.05, 0.02, 0.082], [0.08, 0.062, 0.034, 0.086], [0.125, 0.064, 0.034, 0.086], [0.132, 0.052, 0.02, 0.082]], 0x1c2326, 20), box(0.1, 0.034, 0.006, 0x9fd8e6, 0, 0.104, 0.121), dye(new THREE.TorusGeometry(0.089, 0.007, 6, 28).rotateX(Math.PI / 2).scale(1, 1, 1.12).translate(0, 0.106, -0.004), 0x1c2326), tube([[0.004, 0.044, 0.098], [0.06, 0.04, 0.1], [0.096, 0.08, 0.05], [0.1, 0.2, 0.0], [0.096, 0.36, -0.05]], 0.011, color, 26)], gloss());
 }
 /** 엎드린 사람. 앞(머리 쪽)이 -z, 얼굴은 아래. 원점은 골반 */
 function prone(look) {
-  const k = human(look), out = new THREE.Group(), tilt = new THREE.Group(), spin = new THREE.Group(); k.hips.position.y = 0; spin.rotation.y = Math.PI; spin.add(k.root); tilt.rotation.x = -Math.PI / 2; tilt.add(spin); out.add(tilt); out.userData.kit = k; return out;
+  const k = human({ face: 'face-hero', body: 'body-swim', ...look }), out = new THREE.Group(), tilt = new THREE.Group(), spin = new THREE.Group(); k.hips.position.y = 0; spin.rotation.y = Math.PI; spin.add(k.root); tilt.rotation.x = -Math.PI / 2; tilt.add(spin); out.add(tilt); out.userData.kit = k; return out;
 }
 const wet = (o) => ({ ...HERO, wear: 'shirt', top: 0x1f5f69, bottom: 0x23343a, shoe: HERO.skin, ...o });
 /** 스노클링: 작은 부력판을 잡고 물낯에 엎드려 물속을 본다. kick이면 다리를 찬다(곁에서 헤엄치는 매니저) */
@@ -48,3 +45,12 @@ export function surfer() {
     k.legs.forEach(({ s, hip, knee }) => { hip.rotation.set(0.04, 0, s * 0.06); knee.rotation.x = 0.05; });
   }; return g;
 }
+
+/** 물질하는 해녀. 검은 고무옷, 둥근 물안경, 손에는 호미와 그물 */
+export function haenyeo() {
+  const S = 0x1b1e20, g = prone({ skin: 0xd59f78, hair: 0x2b2b2d, style: 'short', wear: 'shirt', top: S, bottom: S, long: true, shoe: S, face: 'face-of' }), k = g.userData.kit;
+  k.head.add(piece([dye(new THREE.TorusGeometry(0.066, 0.012, 8, 28).scale(1, 0.8, 1).translate(0, 0.1, 0.104), 0x14181a), dye(new THREE.CircleGeometry(0.062, 24).scale(1, 0.8, 1).translate(0, 0.1, 0.108), 0xa9dbe4), loft([[0.0, 0.078, 0.095], [0.1, 0.1, 0.115], [0.18, 0.085, 0.1], [0.225, 0.02, 0.03]], S, 20).translate(0, 0, -0.022)], gloss()));
+  g.userData.swim = (t, calm) => { const m = calm ? 0.3 : 1; k.arms.forEach((a) => reach(a, a.s * 0.17, 0.86 + Math.sin(t * 0.9 + a.s) * 0.05 * m, 0.1)); k.head.rotation.x = -0.35; k.legs.forEach(({ s, hip, knee }) => { const p = Math.sin(t * 2.6 + s * 1.57) * 0.28 * m; hip.rotation.x = 0.05 + p; knee.rotation.x = 0.1 + Math.max(0, p) * 0.7; }); }; return g;
+}
+/** 테왁과 망사리 */
+export function tewak() { const net = [], C1 = 0xe8dcc0; for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; net.push(tube([[Math.cos(a) * 0.3, -0.05, Math.sin(a) * 0.3], [Math.cos(a + 0.4) * 0.27, -0.35, Math.sin(a + 0.4) * 0.27], [Math.cos(a + 0.8) * 0.05, -0.7, Math.sin(a + 0.8) * 0.05]], 0.006, C1, 10), tube([[Math.cos(a) * 0.3, -0.05, Math.sin(a) * 0.3], [Math.cos(a - 0.4) * 0.27, -0.35, Math.sin(a - 0.4) * 0.27], [Math.cos(a - 0.8) * 0.05, -0.7, Math.sin(a - 0.8) * 0.05]], 0.006, C1, 10)); } return piece([dye(new THREE.SphereGeometry(0.21, 24, 16).translate(0, 0.02, 0), 0xf2772a), dye(new THREE.TorusGeometry(0.3, 0.016, 8, 30).rotateX(Math.PI / 2).translate(0, -0.05, 0), 0xf0e6cc), ...net], gloss()); }

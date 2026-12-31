@@ -2,11 +2,12 @@ import * as K from '../world/props.js';
 import { paint, surface } from '../world/materials.js';
 import { handControlCar } from '../world/vehicles.js';
 import * as THREE from 'three';
+import { hall, facade, tower, canopy as glassRoof } from '../world/terminal.js';
 
 const Y = 0.16;
 export default {
-  id: 'airport', title: '제주공항', place: '도착층 앞, 버스 타는 곳으로 가는 길',
-  intro: '소나기가 막 그쳤어요. 야자수 너머로 한라산이 보여요. 버스 정류장까지 가 볼까요?',
+  id: 'airport', title: '제주공항', place: '1층 도착장에서 버스 타는 곳까지',
+  intro: '제주에 도착했어요! 오른쪽 휠셰어에 들러 함께 여행할 보조기기부터 골라 볼까요?',
   after: '보도로 올라섰습니다. 저기 버스 정류장이 보여요.',
   barrier: { text: '횡단보도 끝에서 보도가 한 뼘 높아집니다. 내려앉은 턱이 없어 앞바퀴가 걸리고, 점자블록도 깨져 끊겼습니다.',
     detour: ['오른쪽 끝 경사로로 돌아가기', '조금 돌아가니 완만한 경사로가 있었어요.'],
@@ -21,9 +22,8 @@ export default {
     root.add(walk(-45, -1.6), walk(1.6, 5.5), walk(7.5, 45), kerb(-45, -1.6), kerb(1.6, 5.5), kerb(7.5, 45), K.ramp(2, [6.5, 0, -30], [6.5, Y, -32], surface('paving', 0.9, 0.9)));
     for (let i = 0; i < 13; i++) root.add(K.box(4.6, 0.012, 0.5, paint(0xf2f0e6, 0.9), 0, 0.004, -16.6 - i));
     for (const x of [-9, 9]) for (let z = 10; z > -29; z -= 5) root.add(K.box(0.14, 0.012, 2.4, paint(0xf2f0e6, 0.9), x, 0.004, z));
-    const term = K.building(60, 11, 14, 0xe4e1d8, { floors: 2, cols: 16 }); K.at(term, -39, 0, -26, Math.PI / 2); root.add(term);
-    const canopy = K.box(5, 0.25, 60, paint(0xf4f2ec, 0.5), -29.5, 5.2, -26); root.add(canopy);
-    for (let z = 0; z > -56; z -= 9) root.add(K.cyl(0.16, 0.16, 5.2, paint(0xd6d8d6, 0.4, { metalness: 0.4 }), -28, 2.6, z));
+    root.add(K.at(facade(74), -31, 0, -27, Math.PI / 2), K.at(tower(), -30, 0, -86), K.at(glassRoof(13.4), 0, 0, -22.6));
+    const inside = hall(30, 34); inside.position.set(0, 0, 26.2); root.add(inside); const near = new THREE.Vector3(), desk = { z: 31.2, done: false };
     for (const [x, z, h] of [[-6, -35, 7.5], [5.2, -39, 8.2], [-6.4, -45, 7], [6, -51, 7.6], [-5.8, -56, 8], [12, -36, 7], [14, -47, 8], [-13, -39, 7.8], [-14, -52, 7]]) root.add(K.at(K.palm(h), x, Y, z, x));
     root.add(K.at(K.hareubang(2.3), -4, Y, -37, 0.35), K.at(K.hareubang(2.1), 4.1, Y, -37.6, -0.35));
     root.add(K.at(K.sign(['버스 타는 곳', '앞으로 40m'], { bg: '#1d5f9e' }), -3.7, Y, -33), K.at(K.lamp(), 7.4, Y, -44), K.at(K.lamp(), -8, Y, -32, Math.PI));
@@ -40,8 +40,8 @@ export default {
     const people = K.walkers([[-2.6, -14, -1], [2.5, -46, 1], [-4.6, -40, 1], [4.4, -8, -1], [1.6, -22, 1, 0.9, { baby: 0x7d5f86, wear: 'jacket' }], [-1.7, -54, 1, 0.6, { elder: true, cane: true, hat: true }], [-6.2, -20, -1]]); root.add(people);
     root.add(barrier, fixed, help);
     const cut = (x) => [{ x, z: -30, y: 0 }, { x, z: -32, y: Y }], straight = [...cut(0), { x: 0, z: -35 }];
-    return { root, barrier, fixed, help, wet: { puddles: [[3.6, -14, 2, 2.6], [-4.4, -19, 1.8, 3], [-2.6, -7, 1.3, 1.8], [6.4, -24, 2.4, 2], [2.2, -2, 1.1, 1.5], [-2.5, -42, 1.2, 1.9], [2.6, -47, 1.4, 2.2], [-3, -53, 1.5, 2], [2.3, -38.5, 1, 1.4]] }, waterY: (z) => (z < -35 ? Y : 0), yAfter: Y, keepBarrier: true,
+    return { root, barrier, fixed, help, wet: { puddles: [[3.6, -14, 2, 2.6], [-4.4, -19, 1.8, 3], [-2.6, -7, 1.3, 1.8], [6.4, -24, 2.4, 2], [2.2, -2, 1.1, 1.5], [-2.5, -42, 1.2, 1.9], [2.6, -47, 1.4, 2.2], [-3, -53, 1.5, 2], [2.3, -38.5, 1, 1.4]] }, startZ: 37, indoorUntil: 9.2, keyUntil: 11, roof: inside.userData.roof, stop: { z: desk.z, shop: 'share', yaw: -0.5, say: '좋아요! 함께 가 봐요. 유리문을 나서면 소나기가 막 그친 제주예요.' }, waterY: (z) => (z < -35 ? Y : 0), yAfter: Y, keepBarrier: true,
       paths: { detour: [{ x: 6.2, z: -27.6 }, ...cut(6.5), { x: 5, z: -34 }, { x: 0.8, z: -36.2 }], help: [{ x: 0, z: -28.2, y: 0 }, { x: 0, z: -30.05, y: Y }, { x: 0, z: -35 }], record: straight },
-      update(dt, t, p) { people.userData.update(dt, t, p); people.children.forEach((c) => { c.position.y = c.position.z < -30 ? Y : 0; }); helper.userData.wave(t); } };
+      update(dt, t, p) { inside.visible = p.z > -4; if (inside.visible) { near.copy(p).sub(inside.position); K.standing(inside.userData.folk, t, dt, near); if (p.z > 24) inside.userData.staff.userData.wave(t); else inside.userData.staff.userData.idle(t); } people.userData.update(dt, t, p); people.children.forEach((c) => { c.position.y = c.position.z < -30 ? Y : 0; }); helper.userData.wave(t); } };
   },
 };

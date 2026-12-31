@@ -49,12 +49,14 @@ const painters = {
     for (let i = 0; i < 4; i++) { g.fillStyle = '#f2c84a'; g.fillRect(s * (0.1 + i * 0.22), s * 0.06, s * 0.13, s * 0.88); }
     g.strokeStyle = '#9a7410'; g.lineWidth = 5; g.strokeRect(0, 0, s, s);
   },
+  // 접근 매트: 굵은 실을 엮은 결, 두 줄 이음매, 결 사이에 낀 모래
   mat(g, s) {
-    g.fillStyle = '#2f7f8b'; g.fillRect(0, 0, s, s);
-    g.strokeStyle = 'rgba(12,54,62,.55)'; g.lineWidth = 3;
-    for (let i = 0; i <= 16; i++) { const p = i * s / 16; g.beginPath(); g.moveTo(p, 0); g.lineTo(p, s); g.stroke(); g.beginPath(); g.moveTo(0, p); g.lineTo(s, p); g.stroke(); }
-    g.fillStyle = '#1b5661'; g.fillRect(0, 0, s, 9);
+    const n = 64, w = s / n; g.fillStyle = '#1c5f6b'; g.fillRect(0, 0, s, s);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const up = (x + y) % 2, v = rand() * 0.16 + (up ? 0.98 : 0.8), q = g.createLinearGradient(x * w, y * w, up ? x * w : (x + 1) * w, up ? (y + 1) * w : y * w); q.addColorStop(0, `rgb(${22 * v},${84 * v},${95 * v})`); q.addColorStop(0.5, `rgb(${66 * v},${152 * v},${163 * v})`); q.addColorStop(1, `rgb(${22 * v},${84 * v},${95 * v})`); g.fillStyle = q; g.fillRect(x * w + (up ? 1 : 0), y * w + (up ? 0 : 1), w - (up ? 2 : 0), w - (up ? 0 : 2)); }
+    speckle(g, s, 1500, ['#d9c6a0', '#c4ae86', '#efe0c0'], 0.4, 1.5); g.fillStyle = 'rgba(12,48,56,.8)'; for (const y of [0, 14]) g.fillRect(0, y, s, 4); g.fillStyle = 'rgba(220,235,230,.55)'; for (let x = 0; x < s; x += 14) g.fillRect(x, 8, 8, 2);
   },
+  /** 매트의 높낮이: 위로 올라온 실이 밝다 */
+  matBump(g, s) { const n = 64, w = s / n; g.fillStyle = '#222'; g.fillRect(0, 0, s, s); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const up = (x + y) % 2, q = g.createLinearGradient(x * w, y * w, up ? x * w : (x + 1) * w, up ? (y + 1) * w : y * w); q.addColorStop(0, '#333'); q.addColorStop(0.5, up ? '#fff' : '#bbb'); q.addColorStop(1, '#333'); g.fillStyle = q; g.fillRect(x * w + 1, y * w + 1, w - 2, w - 2); } },
 };
 export function texture(name, rx = 1, ry = 1) {
   const key = `${name}:${rx}:${ry}`;
@@ -68,7 +70,7 @@ export function texture(name, rx = 1, ry = 1) {
 // 실제 재질 사진(ambientCG, CC0). 받지 못하면 위의 그린 무늬로 대신한다.
 // tint 색 보정, bump 요철 세기, tile 원래 무늬 간격에 곱하는 값
 const REAL = {
-  asphalt: { tint: [0.58, 0.58, 0.59], bump: 1.0, tile: 0.55 }, paving: { tint: [1.0, 0.98, 0.95], bump: 1.1, tile: 1.1 }, sand: { tint: [1.0, 0.95, 0.86], bump: 0.9, tile: 0.7 },
+  asphalt: { tint: [0.58, 0.58, 0.59], bump: 1.0, tile: 0.55 }, paving: { tint: [1.0, 0.98, 0.95], bump: 1.1, tile: 1.1 }, sand: { tint: [1.12, 1.06, 0.95], bump: 0.7, tile: 0.7 },
   grass: { tint: [0.95, 0.86, 0.68], bump: 0.8, tile: 0.5 }, gravel: { tint: [0.95, 0.9, 0.82], bump: 1.3, tile: 0.9 }, wood: { tint: [0.95, 0.92, 0.9], bump: 0.8, tile: 1 }, deck: { tint: [0.9, 0.82, 0.76], bump: 1.0, tile: 1 }, basalt: { tint: [0.85, 0.84, 0.84], bump: 1.2, tile: 1 },
 };
 const photos = {};
@@ -87,7 +89,7 @@ function photo(name, kind, rx, ry) {
   const t = photos[name][kind].clone(); t.repeat.set(rx, ry); t.userData = { shared: true }; cache.set(key, t); return t;
 }
 export function surface(name, rx = 1, ry = 1, extra = {}) {
-  const real = REAL[name]; if (!photos[name]) return new THREE.MeshStandardMaterial({ map: texture(name === 'deck' ? 'wood' : name, rx, ry), roughness: 0.92, ...extra });
+  const real = REAL[name]; if (name === 'mat') return new THREE.MeshStandardMaterial({ map: texture('mat', rx, ry), bumpMap: texture('matBump', rx, ry), bumpScale: 1.6, roughness: 0.86, ...extra }); if (!photos[name]) return new THREE.MeshStandardMaterial({ map: texture(name === 'deck' ? 'wood' : name, rx, ry), roughness: 0.92, ...extra });
   const x = rx / real.tile, y = ry / real.tile, bump = photo(name, 'bump', x, y), m = new THREE.MeshStandardMaterial({ map: photo(name, 'color', x, y), normalMap: bump, roughnessMap: bump, roughness: 1, normalScale: new THREE.Vector2(real.bump, real.bump), ...extra });
   m.color.r *= real.tint[0]; m.color.g *= real.tint[1]; m.color.b *= real.tint[2]; m.onBeforeCompile = unpack; m.customProgramCacheKey = () => 'bump'; return m;
 }
@@ -121,7 +123,7 @@ export function textPanel(lines, { w = 2, h = 1, bg = '#1f5f69', fg = '#fff', si
   const g = c.getContext('2d');
   g.fillStyle = bg; g.fillRect(0, 0, c.width, c.height);
   g.fillStyle = fg; g.textAlign = align; g.textBaseline = 'middle';
-  const list = [].concat(lines), step = size * 1.32;
+  const list = [].concat(lines); size = Math.min(size, c.height * 0.94 / (1.1 + (list.length - 1) * 1.32)); const step = size * 1.32; // 판보다 크면 줄인다
   list.forEach((t, i) => {
     g.font = `${i ? 500 : 700} ${i ? size * 0.68 : size}px "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif`;
     g.fillText(t, align === 'center' ? c.width / 2 : 60, c.height / 2 + (i - (list.length - 1) / 2) * step, c.width - 80);

@@ -9,9 +9,21 @@ const PLAY = {
   again: () => tone(392, 0, 0.2, 0.045, 'sine', 349),
   shutter: () => { tone(1500, 0, 0.03, 0.04, 'square'); tone(900, 0.07, 0.04, 0.035, 'square'); },
   splash: () => { const n = ctx.sampleRate * 0.7, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 2; const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); f.type = 'lowpass'; f.frequency.setValueAtTime(1800, ctx.currentTime); f.frequency.exponentialRampToValueAtTime(300, ctx.currentTime + 0.7); g.gain.value = 0.12; s.buffer = b; s.connect(f).connect(g).connect(ctx.destination); s.start(); },
+  clap: () => { tone(1100, 0, 0.05, 0.07, 'square', 500); tone(880, 0.05, 0.16, 0.05, 'triangle'); },
+  whoosh: () => { tone(220, 0, 0.6, 0.06, 'sawtooth', 720); [523, 784, 1047].forEach((f, i) => tone(f, i * 0.07, 0.4, 0.05, 'triangle')); },
+  count: (n) => tone(n ? 440 : 880, 0, n ? 0.18 : 0.5, 0.08, 'triangle'),
+  dolphin: () => { tone(1500, 0, 0.18, 0.035, 'sine', 2600); tone(2400, 0.2, 0.2, 0.03, 'sine', 1700); },
   drum: () => tone(140, 0, 0.3, 0.2, 'sine', 58),
 };
 export function sfx(name, arg) {
   if (!options.sound) return;
   try { ctx ??= new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') { if (!navigator.userActivation?.hasBeenActive) return; ctx.resume(); } PLAY[name](arg); } catch { /* 소리를 낼 수 없는 기기에서는 글과 그림으로만 알린다 */ }
+}
+
+/** 전기차가 달리는 소리. 달리는 동안 계속 불러 주면 이어지고, 부르지 않으면 저절로 잦아든다 */
+let hum = null;
+export function engine(v, push) {
+  if (!options.sound || !ctx || ctx.state !== 'running') return; const t = ctx.currentTime;
+  if (!hum) { const a = ctx.createOscillator(), b = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain(); a.type = 'sawtooth'; b.type = 'triangle'; f.type = 'lowpass'; g.gain.value = 0; a.connect(f); b.connect(f); f.connect(g).connect(ctx.destination); a.start(); b.start(); hum = { a, b, f, g }; }
+  hum.a.frequency.setTargetAtTime(46 + v * 3.1, t, 0.08); hum.b.frequency.setTargetAtTime(92 + v * 9, t, 0.08); hum.f.frequency.setTargetAtTime(240 + v * 22, t, 0.1); const g = hum.g.gain; g.cancelScheduledValues(t); g.setTargetAtTime(0.018 + push * 0.016, t, 0.08); g.setTargetAtTime(0, t + 0.25, 0.1);
 }

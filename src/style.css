@@ -168,10 +168,9 @@ body.contrast .board>button { border-color:#000; }
 #mini:has(.board,.kitchen,.court) { padding-top:16px; padding-bottom:14px; } #mini:has(.board,.kitchen,.court) h2 { margin-bottom:8px; } #miniBody .gbar { margin-bottom:9px; } #mini:has(.board) #miniSay { margin:6px 0; } .blocks { width:min(100%,430px,43vh); }
 /* 폰: 물놀이와 마라톤 칸을 알림이 가리지 않게 아래쪽에 띄운다 */
 @media (max-width:760px) { body:has(#sea:not([hidden])) #toast { top:auto; bottom:290px; } }
-/* 공연 영상. 재생기 위에는 아무것도 겹치지 않는다 */
-#tube { position:fixed; right:18px; top:92px; width:min(38vw,540px); margin:0; background:var(--panel); border-radius:12px; padding:8px; } #tubeBox { aspect-ratio:16/9; min-height:200px; width:100%; background:#10181b; border-radius:6px; overflow:hidden; } #tubeBox iframe { width:100%; height:100%; border:0; display:block; } #tube figcaption { font-size:14px; padding:6px 4px 0; } #tube a { color:#ffd23f; }
-@media (max-width:760px) { #tube { left:10px; right:10px; width:auto; top:auto; bottom:226px; padding:6px; } #sea.show #seaList,#sea.show #seaGoal { display:none; } }
-body.contrast #tube { border:2px solid #fff; }
+#songBy { font-size:14px; margin:6px 0 0; } #songBy a { color:#ffd23f; }
+/* 폰: 공연을 볼 때는 안내 칸을 줄여 무대를 넓게 보여 준다 */
+@media (max-width:760px) { #sea.show #seaList,#sea.show #seaGoal { display:none; } }
 #act { touch-action:manipulation; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
 
 /* 달리는 동안: 노란 단추는 차를 가리지 않게 아래로, 짧은 알림은 폰에서 안내판 아래로 */

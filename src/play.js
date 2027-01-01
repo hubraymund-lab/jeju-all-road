@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { FRUIT, MISSIONS, playSpots } from './missions.js';
 import { paint, contact } from './world/materials.js';
 import { once } from './world/jeju.js';
-import { options } from './ui.js';
+import { options, noteHTML } from './ui.js';
 import { sfx } from './sfx.js';
 import { drivePractice } from './drive.js';
 import { GAMES } from './games.js';
@@ -22,7 +22,7 @@ function marker() {
 /** 폰에는 없는 글쇠 이름을 화면 단추 이름으로 바꾸고, 키보드 설명은 뺀다 */
 const touchWords = (how) => (document.body.classList.contains('phone') ? how.filter(([k]) => k !== '키보드').map(([k, t]) => [{ E: '단추', Esc: '나가기', '1 2 3': '고르기', 화살표: '자리', 엔터: '놓기' }[k] || k, t]) : how);
 export function createPlay({ S, C, ui, me, chapters, wear, shoot }) {
-  const quests = chapters.map((c, i) => c.mission || MISSIONS[i]), P = C.play, api = {}, total = FRUIT.flat().length, places = () => MAIN + (window.__game?.tour.seen.size || 0), main = () => [...stamps].filter((i) => i < MAIN).length; let taken = {}; const won = new Set(); let fruit = 0, picked = 0, stamps = new Set(), photos = new Map(), spots = [], fruits = [], pins = [], count = 0, near = null, busy = false, m = null, at = -1, world = null, toastT = 0, leaving = [];
+  const quests = chapters.map((c, i) => c.mission || MISSIONS[i]), P = C.play, api = {}, total = FRUIT.flat().length, places = () => MAIN + (window.__game?.tour.seen.size || 0), main = () => [...stamps].filter((i) => i < MAIN).length; let taken = {}; const won = new Set(); let fruit = 0, picked = 0, stamps = new Set(), photos = new Map(), spots = [], fruits = [], pins = [], count = 0, near = null, busy = false, m = null, at = -1, world = null, toastT = 0, leaving = [], passed = false;
   const ctx = {
     count: () => count, wear, game: (id) => game(id), shop: (kind) => window.__game.gear.open(kind), toast: (t) => api.toast(t), photo: () => api.photo(),
     async ask(text, items) { const back = S.mode; S.mode = 'dialog'; S.speed = 0; const a = await ui.ask(text, items); S.mode = back === 'dialog' ? 'drive' : back; return a; },
@@ -66,6 +66,8 @@ export function createPlay({ S, C, ui, me, chapters, wear, shoot }) {
     if (short) { fruit += short; api.toast(`이웃이 감귤 ${short}개를 나눠 줬어요.`); } fruit -= Q.cost; draw(); let now = null; api.playing = id; const got = await mini(g.title, '', (b, d, t) => (now = api.now = g.make(b, d, t)), '그만하고 여행 계속하기'); api.playing = null; api.now = null; if (!got) { fruit += Q.cost; draw(); api.toast(`감귤 ${Q.cost}개를 돌려받았어요. 언제든 다시 오세요.`); return false; }
     if (first && !parts.full) { won.add(id); parts.gain(); await parts.open(); } else { won.add(id); fruit += Q.again; picked += Q.again; draw(); api.toast(`또 해냈어요! 감귤 ${Q.again}개를 받았어요.`); } return true;
   }
+  /** 미션 자리를 모르고 지나칠 때 한 번만 묻는다 */
+  async function offer(s) { s.offered = busy = true; near = null; $('act').hidden = true; const w = world, a = await ctx.ask(s.offer.text, [['look', s.offer.yes], ['pass', '그냥 지나가기']]); if (w !== world) return; busy = false; if (a === 'look') { near = s; await api.act(); } }
   /** 앞 장면의 알림을 치운다 */
   function clear() { toastT = 0; for (const k of ['toast', 'stampPop', 'snap', 'act']) $(k).hidden = true; }
   const goal = () => (m.clues ? m.clues[Math.min(count, m.clues.length - 1)] : m.goal);
@@ -79,15 +81,19 @@ export function createPlay({ S, C, ui, me, chapters, wear, shoot }) {
   Object.defineProperties(api, Object.getOwnPropertyDescriptors({
     get state() { return { fruit, picked, stamps: stamps.size, photos: photos.size, count, spots: spots.length, near: near?.label || '' }; }, get fruit() { return fruit; }, /** 감귤을 쓴다. 모자라면 false */ pay(n) { if (fruit < n) return false; fruit -= n; draw(); return true; }, earn(n) { fruit += n; picked += n; draw(); }, stamp() { if (count < m.need) { count = m.need - 1; fill(); } }, get spots() { return spots; }, get mission() { return m; }, get busy() { return busy; },
     game, parts, playing: null, now: null, get won() { return won.size; },
-    reset() { parts.reset(); won.clear(); fruit = picked = 0; stamps = new Set(); photos = new Map(); taken = {}; }, /** 첫 화면에서는 모두 감춘다 */ hide() { clear(); $('quest').hidden = $('btnPhoto').hidden = true; },
+    reset() { parts.reset(); won.clear(); fruit = picked = 0; stamps = new Set(); photos = new Map(); taken = {}; }, /** 첫 화면에서는 모두 감춘다 */ hide() { clear(); $('noted').hidden = $('quest').hidden = $('btnPhoto').hidden = true; },
     enter(i) {
-      clear(); at = i; m = quests[i]; count = stamps.has(i) ? m.need : 0; near = null; busy = false; world = S.world; leaving = []; const w = S.world, root = new THREE.Group(); w.root.add(root); const add = (...o) => root.add(...o);
+      clear(); if (i !== at + 1) $('noted').hidden = true; /* 이어서 가는 장면에서만 기록 카드를 남겨 둔다 */ at = i; passed = false; m = quests[i]; count = stamps.has(i) ? m.need : 0; near = null; busy = false; world = S.world; leaving = []; const w = S.world, root = new THREE.Group(); w.root.add(root); const add = (...o) => root.add(...o);
       const had = taken[i] ??= new Set(); fruits = (chapters[i].fruit || FRUIT[i]).map((q, n) => [...q, n]).filter((q) => !had.has(q[2])).map(([x, z, n]) => { const g = tangerine(); g.userData.n = n; g.position.set(x, z < -32 ? w.yAfter || 0 : w.y0 || 0, z); add(g); return g; });
       spots = [...m.build(add, w), ...playSpots(i, add, w)].map((s) => { const p = marker(); p.position.set(...s.at); add(p); return { ...s, pin: p, used: false }; }); draw();
     },
     mini, card, get ctx() { return ctx; },
     /** 마라톤 길 위의 감귤 */
     scatter(list, root) { return list.map((p) => { const g = tangerine(); g.position.set(p.x, p.y, p.z); root.add(g); return g; }); },
+    /** 다음 미션 자리가 가까운가. 폰에서 미션 설명을 늦지 않게 펼친다 */
+    get soon() { return !stamps.has(at) && spots.some((s) => !s.used && !s.keep && !s.repeat && S.z - s.z > 0 && S.z - s.z < P.soon); },
+    /** 방금 기록한 제안 카드를 잠깐 보여 준다 */
+    noted(ch, n) { const c = $('noted'); c.innerHTML = `<b>제안 기록 ${n}장째 · ${ch.title}</b>${noteHTML(ch)}<p>${document.body.classList.contains('phone') ? '메뉴의 ‘제안 기록’' : '위쪽 ‘기록’'}에서 다시 볼 수 있어요.</p>`; c.hidden = false; sfx('ok'); clearTimeout(api.noted.t); api.noted.t = setTimeout(() => { c.hidden = true; }, P.notedSec * (options.slow ? 1.7 : 1) * 1000); },
     toast(text) { const t = $('toast'); t.textContent = text; t.hidden = false; toastT = P.toastSec * (options.slow ? 1.7 : 1); },
     async act() {
       const s = near; if (!s || busy || S.mode !== 'drive') return false; busy = true; $('act').hidden = true; const here = at, got = await s.run(ctx); busy = false; if (here !== at) return true; if (got) { if (!s.repeat) s.used = true; fill(); } return true;
@@ -105,6 +111,10 @@ export function createPlay({ S, C, ui, me, chapters, wear, shoot }) {
       const full = stamps.has(at); let best = null, bd = 1e9;
       for (const s of spots) { s.update?.(dt, t, p); const open = !s.used && (s.ready ? s.ready() : true), d = Math.hypot(s.x - p.x, s.z - p.z); s.pin.visible = open && !full && Math.abs(s.z - p.z) < P.see; s.pin.rotation.y = options.calm ? 0 : t * 1.4; s.pin.position.y = s.at[1] + (options.calm ? 0 : Math.sin(t * 2.4 + s.z) * 0.07); if (open && d < s.r && d < bd) { best = s; bd = d; }
         if (s.block && !s.used && S.mode === 'drive' && Math.hypot(s.x - S.x, s.z - S.z) < s.block + 0.5) { S.x += (S.x >= s.x ? 1 : -1) * dt * 2.6 * Math.min(1, Math.abs(S.speed) + 0.2); } } // 가방 앞에서는 옆으로 비켜 간다
+      if (S.mode === 'drive' && !busy && !full && S.speed > 0.3) {
+        const o = spots.find((s) => s.offer && !s.used && !s.offered && S.z < s.offer.z); if (o) { offer(o); return; }
+        const own = spots.filter((s) => !s.keep && !s.repeat); if (!passed && at < MAIN && own.length >= m.need && own.every((s) => s.used || S.z < s.z - P.passed)) { passed = true; api.toast('이 미션은 남겨 두어도 괜찮아요. 왼쪽 위 ‘뒤로’를 누르면 이 장소를 다시 해 볼 수 있어요.'); }
+      }
       const show = S.mode === 'drive' && !busy ? best : null; if (show !== near) { near = show; $('act').hidden = !near; if (near) { $('actLabel').textContent = near.label; ui.hint(''); } } else if (near && $('act').hidden) $('act').hidden = false;
     },
     /** 여행을 마칠 때: 칭호, 도장판, 사진첩 */

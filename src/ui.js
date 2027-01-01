@@ -4,9 +4,9 @@ const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? 
 export const options = { slow: false, contrast: false, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, captions: true, sound: true, ...store.get('jeju-options', {}) };
 
 import { MAIN } from './scenes/index.js';
+export const noteHTML = ({ card: c }) => `<dl><dt>어디서</dt><dd>${c.where}</dd><dt>무엇이 막았나</dt><dd>${c.what}</dd><dt>무엇이 있으면 이어지나</dt><dd>${c.need}</dd><dt>누구에게 닿나</dt><dd>${c.who}</dd></dl>`;
 export function cardHTML(ch) {
-  const c = ch.card;
-  return `<article class="card"><h3>${ch.title}</h3><dl><dt>어디서</dt><dd>${c.where}</dd><dt>무엇이 막았나</dt><dd>${c.what}</dd><dt>무엇이 있으면 이어지나</dt><dd>${c.need}</dd><dt>누구에게 닿나</dt><dd>${c.who}</dd></dl></article>`;
+  return `<article class="card"><h3>${ch.title}</h3>${noteHTML(ch)}</article>`;
 }
 
 export function createUI({ chapters, onStart, onAgain, onOptions, onCompare }) {
@@ -31,7 +31,7 @@ export function createUI({ chapters, onStart, onAgain, onOptions, onCompare }) {
   choice.addEventListener('keydown', (e) => {
     const b = [...choice.querySelectorAll('button')], n = +e.key;
     if (n >= 1 && n <= b.length) { e.preventDefault(); b[n - 1].click(); }
-    const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (d) { e.preventDefault(); b[(b.indexOf(document.activeElement) + d + b.length) % b.length].focus(); }
+    const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (d && e.repeat) e.preventDefault(); /* 앞으로를 누른 채 창이 떠도 고르는 칸이 저절로 움직이지 않게 */ else if (d) { e.preventDefault(); b[(b.indexOf(document.activeElement) + d + b.length) % b.length].focus(); }
   });
 
   let play = null;
@@ -55,7 +55,7 @@ export function createUI({ chapters, onStart, onAgain, onOptions, onCompare }) {
     ask(text, items) {
       ui.items = items.map(([k]) => k);
       $('choiceText').textContent = text; $('choiceList').innerHTML = items.map(([, label], i) => `<button type="button"><i>${i + 1}</i>${label}</button>`).join('');
-      return new Promise((done) => { pick = (key) => { choice.close(); pick = null; done(key); }; [...$('choiceList').children].forEach((b, i) => { b.onpointerdown = () => { b.dataset.down = 1; }; b.onclick = (e) => { if (e.detail && !b.dataset.down) return; pick?.(items[i][0]); }; }); /* 앞으로 단추를 누르던 손가락을 떼는 것이 선택으로 이어지지 않게 */ choice.showModal(); $('choiceList').firstChild.focus(); });
+      const born = performance.now(); return new Promise((done) => { pick = (key) => { choice.close(); pick = null; done(key); }; [...$('choiceList').children].forEach((b, i) => { b.onpointerdown = () => { b.dataset.down = 1; }; b.onclick = (e) => { if (e.detail && (!b.dataset.down || performance.now() - born < 300)) return; pick?.(items[i][0]); }; }); /* 앞으로 단추를 누르던 손가락을 떼는 것이 선택으로 이어지지 않게 */ choice.showModal(); $('choiceList').firstChild.focus(); });
     },
     /** 답을 기다리지 않고 묻는 창을 치운다(다른 곳으로 떠날 때) */
     drop() { pick = null; if (choice.open) choice.close(); }, hud(on) { $('hud').hidden = !on; if (!on) $('pad').hidden = true; bar = ''; },
@@ -63,7 +63,7 @@ export function createUI({ chapters, onStart, onAgain, onOptions, onCompare }) {
     fade(v) { $('fade').style.opacity = v; },
     cards(list) {
       $('cardCount').textContent = list.length;
-      $('btnCards').onclick = () => { $('cardList').innerHTML = list.length ? list.map(cardHTML).join('') : '<p>아직 기록이 없습니다. 길이 끊긴 곳에서 "개선 제안으로 기록하기"를 골라 보세요.</p>'; $('cards').showModal(); };
+      $('btnCards').onclick = () => { $('cardList').innerHTML = list.length ? list.map(cardHTML).join('') : '<p>아직 기록이 없습니다. 길이 끊긴 곳에서 "개선 제안으로 기록하기"를 골라 보세요.</p>'; $('cards').showModal(); $('cards').scrollTop = 0; };
     },
     ending(list, score, tours = 0) {
       $('hud').hidden = $('pad').hidden = true; ui.say(''); ui.hint(''); $('ending').hidden = false; $('ending').scrollTop = 0; ui.compare({});

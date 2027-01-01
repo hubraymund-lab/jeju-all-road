@@ -53,6 +53,7 @@
 </section>
 <section id="lyric" aria-live="polite" hidden><i id="lyBeat" aria-hidden="true"></i><span id="lyWho"></span><p id="lySong"></p><p id="lyMean"></p></section>
 <p id="racePop" role="status" hidden></p><div id="wind" aria-hidden="true"></div>
+<aside id="noted" role="status" aria-live="polite" hidden></aside>
 <p id="toast" role="status" aria-live="polite" hidden></p>
 <p id="stampPop" role="status" hidden></p>
 <div id="snap" hidden><img alt="방금 찍은 사진"><span></span></div>
@@ -79,7 +80,7 @@
   <div>
     <h1>제주, <br>모두의 길</h1>
     <p>휠체어를 타고 공항에서 표선 바다를 지나 구름 위까지.<br>아직 이어지지 않은 길을 만나면, 함께 이어 주세요.</p>
-    <div class="row"><button id="btnStart" type="button" class="primary" disabled>길을 준비하고 있어요…</button><button id="btnPick" type="button" disabled>장면 고르기</button><button id="btnTour" type="button" disabled>관광지 둘러보기</button><button id="btnCompareAll" type="button" data-compare="all" disabled>전후 비교만 보기</button><button id="btnTitleOptions" type="button">설정</button></div>
+    <div class="row"><button id="btnStart" type="button" class="primary" disabled>길을 준비하고 있어요…</button><button id="btnFresh" type="button" hidden>처음부터 새로 하기</button><button id="btnPick" type="button" disabled>장면 고르기</button><button id="btnTour" type="button" disabled>관광지 둘러보기</button><button id="btnCompareAll" type="button" data-compare="all" disabled>전후 비교만 보기</button><button id="btnTitleOptions" type="button">설정</button></div>
     <p class="note on-pc">방향키나 W·A·S·D로 움직이고 숫자 1·2·3으로 고릅니다. C를 누르면 지금의 길과 이어진 길을 견주어 봅니다. 노란 표시에 다가가면 E로 미션과 놀이를 하고, P로 사진을 찍고, U로 부품을 답니다. B를 누르면 뒤로 갑니다.<br>장면과 장벽은 이야기를 위한 설정이며 실제 장소의 상태와 다를 수 있습니다.</p>
     <p class="note on-phone">화면 아래 단추로 움직입니다. 장면과 장벽은 이야기를 위한 설정이며 실제 장소의 상태와 다를 수 있습니다.</p>
   </div>
@@ -103,7 +104,7 @@
   <button type="button" id="pickClose">닫기</button>
 </dialog>
 
-<dialog id="backTo" aria-labelledby="backTitle"><h2 id="backTitle">뒤로 가기</h2><p>모은 감귤과 도장, 기록은 그대로 남아요.</p><div id="backList"></div></dialog>
+<dialog id="backTo" aria-labelledby="backTitle"><h2 id="backTitle">뒤로 가기</h2><p>모은 감귤과 도장, 기록은 게임을 닫을 때까지 남아요.</p><div id="backList"></div></dialog>
 
 <dialog id="mini" aria-labelledby="miniTitle" aria-describedby="miniText">
   <h2 id="miniTitle"></h2><p id="miniText"></p><div id="miniBody"></div><p id="miniSay" role="status" aria-live="polite"></p>

@@ -21,7 +21,7 @@ export const EXTRAS = {
   flag: { name: '동백꽃 깃발', feel: '멀리서도 눈에 띄어요.', cost: 3 },
 };
 const SHOPS = {
-  share: { title: '휠셰어', text: '여행하는 동안 함께할 보조기기를 골라 보세요. 빌리는 것은 모두 무료예요.', list: ['manual', 'tail', 'hub', 'fold'], ok: '이걸로 여행하기' },
+  share: { title: '휠셰어', text: '네 가지 중에서 골라 보세요. 모두 무료예요.', list: ['manual', 'tail', 'hub', 'fold'], ok: '이걸로 여행하기' },
   at: { title: '제주 보조기기센터', text: '모은 감귤로 보조기기를 바꾸거나 꾸며 보세요.', list: ['scooter'], extras: true, ok: '다 골랐어요' },
   tech: { title: '제주 보조공학센터', text: '모은 감귤로 보조기기를 바꾸거나 꾸며 보세요.', list: ['front', 'sport', 'trike'], extras: true, ok: '다 골랐어요' },
   tent: { title: '출발 전 점검 천막', text: '마라톤을 함께 달릴 보조기기를 고르고 손질해요.', list: Object.keys(GEARS).filter((k) => GEARS[k].cost), extras: true, ok: '출발 준비 끝' },
@@ -37,13 +37,13 @@ export function createGear({ S, me, play }) {
     reset() { own = new Set(['manual']); extra = new Set(); now = 'manual'; wearNow(now); },
     set(id) { own.add(id); now = id; wearNow(id); },
     camera(to, look, tall) {
-      const a = S.yaw + Math.PI + 0.62 + (options.calm ? 0 : Math.sin(spin * 0.35) * 0.5), wide = tall <= 1, d = wide ? 3.1 : 3.7; to.set(S.x + Math.sin(a) * d, S.y + 1.25, S.z + Math.cos(a) * d); look.set(S.x, S.y + (wide ? 0.72 : 0.22), S.z); if (wide) { look.x += Math.cos(a) * 0.72; look.z -= Math.sin(a) * 0.72; }
+      const a = S.yaw + Math.PI + 0.62 + (options.calm ? 0 : Math.sin(spin * 0.35) * 0.5), wide = tall <= 1, d = wide ? 3.1 : 3.7; to.set(S.x + Math.sin(a) * d, S.y + 1.25, S.z + Math.cos(a) * d); look.set(S.x, S.y + (wide ? 0.72 : $('gear').dataset.kind === 'share' ? -0.12 : 0.22), S.z); if (wide) { look.x += Math.cos(a) * 0.72; look.z -= Math.sin(a) * 0.72; }
     },
     update(dt) { spin += dt; S.speed *= 1 - Math.min(1, dt * 6); },
     /** 고르는 창을 연다. 목록에서 고르면 바로 갈아탄 모습이 보인다 */
     open(kind) {
       const shop = SHOPS[kind], d = $('gear'), ids = [...new Set([...(kind === 'share' ? [] : own), ...shop.list])].filter((k) => GEARS[k]); if (kind === 'share') shop.list.forEach((k) => own.add(k)); back = S.mode === 'dialog' ? 'drive' : S.mode; S.mode = 'fit'; S.speed = 0; spin = 0; S.fitCut = true; let seen = now;
-      $('gearTitle').textContent = shop.title; $('gearText').textContent = shop.text; $('gearOk').textContent = shop.ok; $('gearSay').textContent = '';
+      $('gearTitle').textContent = shop.title; $('gearText').textContent = shop.text; $('gearOk').textContent = shop.ok; d.dataset.kind = kind; $('gearSay').textContent = kind === 'share' ? GEARS[now].feel : '';
       const row = (id, q, type, on) => `<button type="button" data-${type}="${id}" aria-pressed="${on}"><b>${q.name}</b><span>${q.feel}</span>${type === 'gear' ? `<em class="${own.has(id) ? 'have' : ''}">${own.has(id) ? (kind === 'share' ? '무료' : '내 것') : `감귤 ${q.cost}개`}</em>` : `<em class="${extra.has(id) ? 'have' : ''}">${extra.has(id) ? '달았어요' : `감귤 ${q.cost}개`}</em>`}</button>`;
       const draw = (focus) => {
         $('gearWallet').hidden = kind === 'share'; $('gearWallet').textContent = `가진 감귤 ${play.fruit}개`;
@@ -54,7 +54,7 @@ export function createGear({ S, me, play }) {
       return new Promise((ok) => {
         $('gearList').onclick = (e) => {
           const b = e.target.closest('button'); if (!b) return; const { gear, extra: x } = b.dataset;
-          if (gear) { seen = gear; wearNow(seen); if (own.has(gear)) now = gear; sfx('ok'); draw(`[data-gear=${gear}]`); $('gearSay').textContent = own.has(gear) ? `${GEARS[gear].name}, 이렇게 달라져요.` : '어떤지 먼저 앉아 볼게요.'; return; }
+          if (gear) { seen = gear; wearNow(seen); if (own.has(gear)) now = gear; sfx('ok'); draw(`[data-gear=${gear}]`); $('gearSay').textContent = kind === 'share' ? GEARS[gear].feel : own.has(gear) ? `${GEARS[gear].name}, 이렇게 달라져요.` : '어떤지 먼저 앉아 볼게요.'; return; }
           if (extra.has(x)) { extra.delete(x); own.add('x:' + x); wearNow(seen); draw(`[data-extra=${x}]`); $('gearSay').textContent = `${EXTRAS[x].name}, 잠시 떼어 두었어요.`; return; }
           if (!own.has('x:' + x) && !play.pay(EXTRAS[x].cost)) { sfx('again'); $('gearSay').textContent = `감귤이 ${EXTRAS[x].cost - play.fruit}개 더 필요해요. 길 위에서 더 모아 볼까요?`; return; } extra.add(x); own.add('x:' + x); sfx('stamp'); wearNow(seen); draw(`[data-extra=${x}]`); $('gearSay').textContent = `${EXTRAS[x].name}! ${EXTRAS[x].feel}`;
         };

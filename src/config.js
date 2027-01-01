@@ -126,6 +126,7 @@ export const CONFIG = {
   // 사람 사이를 지나기 (m, m/s). half: 휠체어 반폭에 사람 몸을 더한 너비, front·back: 앞뒤로 비워 두는 길이, ahead: 그보다 이만큼 앞에서부터 비켜서기 시작, pass: 달리기에서 뒤따라 앞지르는 선수가 미리 비켜서는 길이
   crowd: { half: 0.62, touch: 0.48, front: 0.9, back: 0.62, pass: 1.1, ahead: 1.5, step: 3.4, hurry: 3.2, home: 0.8, slide: 2.4, modes: ['drive', 'dialog', 'cross', 'arrive', 'tour', 'race', 'finale'] },
   play: {
+    soon: 8, passed: 2.5, notedSec: 6, // 미션 설명을 펼치는 거리, 지나쳤다고 보는 거리(m), 제안 카드를 보여 주는 시간(초)
     reach: 1.15, see: 26, toastSec: 4, stampSec: 2.6,
     gauge: { period: 4.4, slow: 1.9, zone: 0.4, grow: 0.25 }, // 표시가 한 번 오가는 시간(초), 천천히 배율, 칸 너비, 놓칠 때 넓어지는 양
     breath: 2.8, // 들숨과 날숨 하나의 길이(초)

@@ -12,7 +12,7 @@ export function createBack({ S, ui, chapters, compare, sea, show, tour, enter, h
   const arm = () => { if (armed) return; try { history.pushState({ jeju: 1 }, ''); armed = true; } catch { /* 막힌 곳에서는 화면 단추만 쓴다 */ } };
   const disarm = () => { if (armed) { armed = false; history.back(); } }, leave = () => { home(); disarm(); };
   function ask() {
-    const p = prev(), list = [...(p ? [['이전 장소로 가기', p[0], p[1]]] : []), ['이 장소 처음부터', S.mode === 'end' ? null : chapters[S.i].title, () => { ui.drop(); enter(S.i); }], ['장면 고르기', '다른 장면으로 바로 가요', () => pick()], ['첫 화면으로', '여행을 새로 시작할 수 있어요', leave], ['계속하기', '가던 길로 돌아가요', () => {}]].filter((q) => q[1]);
+    const p = prev(), list = [...(p ? [['이전 장소로 가기', p[0], p[1]]] : []), ['이 장소 처음부터', S.mode === 'end' ? null : chapters[S.i].title, () => { ui.drop(); enter(S.i); }], ['장면 고르기', '다른 장면으로 바로 가요', () => pick()], ['첫 화면으로', '게임을 닫지 않으면 이어서 할 수 있어요', leave], ['계속하기', '가던 길로 돌아가요', () => {}]].filter((q) => q[1]);
     $('backList').innerHTML = list.map(([a, b], i) => `<button type="button" class="${i ? '' : 'primary'}"><b>${a}</b><span>${b}</span></button>`).join(''); [...$('backList').children].forEach((b, i) => { b.onclick = () => go(list[i][2]); }); d.showModal(); $('backList').firstChild.focus();
   }
   function press() {

@@ -7,7 +7,7 @@ import { hall, facade, tower, canopy as glassRoof } from '../world/terminal.js';
 const Y = 0.16;
 export default {
   id: 'airport', title: '제주공항', place: '1층 도착장에서 버스 타는 곳까지',
-  intro: '제주에 도착했어요! 오른쪽 휠셰어에 들러 함께 여행할 보조기기부터 골라 볼까요?',
+  intro: '제주에 도착했어요! 앞으로 가면 휠셰어가 있어요. 함께 여행할 보조기기부터 골라 볼까요?',
   after: '보도로 올라섰습니다. 저기 버스 정류장이 보여요.',
   barrier: { text: '횡단보도 끝에서 보도가 한 뼘 높아집니다. 내려앉은 턱이 없어 앞바퀴가 걸리고, 점자블록도 깨져 끊겼습니다.',
     detour: ['오른쪽 끝 경사로로 돌아가기', '조금 돌아가니 완만한 경사로가 있었어요.'],

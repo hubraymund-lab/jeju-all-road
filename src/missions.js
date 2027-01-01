@@ -33,18 +33,18 @@ export function playSpots(i, add, w) {
   return [{ x: x - Math.sign(x) * 1.5, z, r: 2.6, at: [x - Math.sign(x) * 0.2, 2.75, z], label: `놀이: ${NAMES[id]}`, repeat: true, keep: true, run: async (q) => { await q.game(id); return false; }, update: (dt, t, to) => g.userData.update(t, to) }];
 }
 export const MISSIONS = [
-  { title: '노란 길을 비워 주세요', goal: '점자블록 위에 놓인 여행 가방 세 개의 주인에게 말을 건네요.', where: '턱을 지나 보도에 오르면 보여요', need: 3, done: '노란 길이 끝까지 이어졌어요.',
+  { title: '노란 길을 비워 주세요', goal: '횡단보도 건너편, 점자블록 위에 놓인 여행 가방 세 개의 주인에게 말을 건네요.', where: '공항을 나가 횡단보도를 건너면 보여요', need: 3, done: '노란 길이 이어졌어요. 그대로 앞으로 가면 버스 정류장이에요.',
     build(add) {
       return [[-42, 0xb6503a, 1], [-48, 0x2f86a6, -1], [-54, 0xe0a030, 1]].map(([z, c, s], i) => {
         const bag = K.at(suitcase(c), 0, 0.17, z, 0.2 - i * 0.3), owner = K.at(K.person({ pack: null, height: 1.6 + i * 0.06 }), s * 2.75, 0.16, z - 0.6, -s * 1.2); add(bag, owner); let go = 0;
-        return { x: 0, z, r: 2.6, at: [0, 1.45, z], label: '가방 주인에게 말 건네기', block: 0.85, run: (c) => { go = 1; c.toast(['“앗, 여기가 점자블록이었군요!” 가방이 비켜났어요.', '“몰랐어요. 알려 줘서 고마워요!”', '“이제 누구나 따라갈 수 있겠네요.”'][i]); return true; },
+        return { x: 0, z, r: 2.6, at: [0, 1.45, z], label: '가방 주인에게 말 건네기', block: 0.85, offer: i ? null : { z: -40.5, text: '노란 점자블록 위에 여행 가방이 놓여 있어요. 주인에게 말을 건네 볼까요?', yes: '말 건네기' }, run: (c) => { go = 1; c.toast(['“앗, 여기가 점자블록이었군요!” 가방이 비켜났어요.', '“몰랐어요. 알려 줘서 고마워요!”', '“이제 누구나 따라갈 수 있겠네요.”'][i]); return true; },
           update(dt, t, p) { if (go) { bag.position.x += (s * 2.1 - bag.position.x) * Math.min(1, dt * 2.4); owner.userData.wave(t); } else owner.userData.idle(t); owner.userData.look(p, dt); } };
       });
     } },
   { title: '탈 수 있는 버스 찾기', goal: '도착 안내판을 읽고 표선으로 가는 저상버스를 골라요.', where: '왼쪽 돌담 앞 안내판', need: 1, done: '탈 버스를 찾았어요. 정류장으로 가 볼까요?',
     build(add) {
       const board = textPanel(['버스 도착 안내', '가까이 와서 읽어 보세요'], { w: 1.5, h: 0.7, bg: '#12262b', fg: '#ffd27a', size: 104 }); board.position.set(0, 1.35, 0.05); const g = K.group(board, K.box(1.6, 0.8, 0.07, paint(0x2f3a3e, 0.5), 0, 1.35, 0), K.cyl(0.05, 0.05, 1, paint(0x7f8a8d, 0.4), 0, 0.5, 0), contact(0.7, 0.5)); add(K.at(g, -3.7, 0, -12.5, 1.05));
-      return [{ x: -3.2, z: -12, r: 2.7, at: [-3.7, 2.15, -12.5], label: '도착 안내판 읽기', async run(c) {
+      return [{ x: -3.2, z: -12, r: 4.7, at: [-3.7, 2.15, -12.5], label: '도착 안내판 읽기', offer: { z: -12.4, text: '왼쪽에 버스 도착 안내판이 있어요. 표선으로 가는 버스를 찾아볼까요?', yes: '안내판 읽기' }, async run(c) {
         for (let n = 0; ; n++) { const a = await c.ask(n ? '표선으로 가고, 휠체어 그림이 있는 버스를 다시 찾아볼까요?' : '표선까지 휠체어로 타고 갈 수 있는 버스는 어느 것일까요?', [['no1', '표선 방면 · 계단 있는 버스 · 1분 뒤'], ['yes', '표선 방면 · 휠체어 그림 저상버스 · 4분 뒤'], ['no2', '성산 방면 · 휠체어 그림 저상버스 · 2분 뒤']]); if (a === 'yes') break; sfx('again'); c.toast(a === 'no1' ? '이 버스에는 계단이 있어요.' : '이 버스는 다른 마을로 가요.'); }
         c.toast('맞아요! 바닥이 낮고 경사판이 나오는 버스예요.'); return true; } }];
     } },

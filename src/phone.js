@@ -2,7 +2,7 @@
 // 평소에는 장면 이름·사진·메뉴·한 줄 미션만 띄우고, 나머지는 메뉴 안에 모은다.
 const $ = (id) => document.getElementById(id);
 
-export function createPhone({ S, C, ui, options }) {
+export function createPhone({ S, C, ui, options, play }) {
   const P = C.phone, body = document.body, menu = $('menu'), quest = $('quest'), more = $('questMore');
   let on = false, said = '', last = '', age = 0, chapter = -1, told = false, left = 0, moved = false;
 
@@ -39,7 +39,7 @@ export function createPhone({ S, C, ui, options }) {
       const text = ui.caption; if (text !== said) { said = text; age = 0; if (text) last = text; if (text && left !== Infinity) open(false); }
       age += dt; const gone = !!said && age > (P.read + said.length * P.readChar) * slow; body.classList.toggle('hush', gone);
       // 자막이 걷힌 다음에 미션을 한 번 펼쳐 알려 준다. 둘이 함께 화면을 가리지 않게 한다
-      if (!told && S.mode === 'drive' && (gone || !said || !options.captions) && age > 0.6) { told = true; open(true, P.mission * slow); }
+      if (!told && S.mode === 'drive' && !ui.asking && (gone || !said || !options.captions || play.soon) && age > 0.6) { told = true; open(true, P.mission * slow); }
       if (left > 0 && left !== Infinity) { left -= dt; if (left <= 0 || !$('toast').hidden || !$('act').hidden) open(false); }
       if (S.mode !== 'drive' && quest.classList.contains('open')) open(false);
     },

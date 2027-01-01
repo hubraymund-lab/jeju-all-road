@@ -46,7 +46,7 @@ const S = { mode: 'title', i: 0, clock: 0, x: 0, z: 0, y: 0, yaw: 0, camYaw: 0, 
 const keys = { up: 0, down: 0, left: 0, right: 0 };
 const pos = new THREE.Vector3(), camPos = new THREE.Vector3(), look = new THREE.Vector3();
 
-const ui = createUI({ chapters, onStart: start, onAgain: start, onOptions: () => {}, onCompare: (what) => { if (what === 'all') compare.open(true); else if (what === 'close') compare.close(); else if (what === 'prev' || what === 'next') compare.go(S.i + (what === 'next' ? 1 : -1)); else if (S.mode === 'view') compare.show(what === 'then'); else if (S.mode === 'drive') compare.open(false, what === 'then'); } });
+const ui = createUI({ chapters, onStart: () => (!playing ? start() : over ? anew() : resume()), onAgain: start, onOptions: () => {}, onCompare: (what) => { if (what === 'all') compare.open(true); else if (what === 'close') compare.close(); else if (what === 'prev' || what === 'next') compare.go(S.i + (what === 'next' ? 1 : -1)); else if (S.mode === 'view') compare.show(what === 'then'); else if (S.mode === 'drive') compare.open(false, what === 'then'); } });
 const wear = (k, v) => { me.userData[k](v); S.wear[k] = v; };
 
 function dispose(root) { root.traverse((o) => { o.geometry?.dispose(); for (const m of [].concat(o.material || [])) { if (m.map && !m.map.userData.shared) m.map.dispose(); m.dispose(); } if (o.isInstancedMesh) o.dispose(); o.skeleton?.dispose(); }); scene.remove(root); }
@@ -100,17 +100,20 @@ const race = createRace({ S, C, ui, me, play, gear, wear, keys, camera, finish, 
 const ride = createRide({ S, C, ui, me, play, keys, camera, load, finish });
 const tour = createTour({ S, C, ui, me, play, keys, chapters, go: { done: finish, /** 장면 안에서 시간을 옮긴다(노을, 밤, 비행기 안) */ time: (j) => { S.clock = j; S.skyReady = setTime(j); relight(); breathe(9, false); }, place: (i) => { fresh(); ui.hideEnding(); ui.title(false); enter(i); }, on: (from) => { if (from === 'end') theEnd(); else { fresh(); enter(from === 'title' ? 0 : 4); } }, off: (from) => { if (from === 'end') theEnd(); else if (from === 'title') home(); else enter(3); } } });
 const crowd = createCrowd({ S, C, me });
-const phone = createPhone({ S, C, ui, options });
-let playing = false; // 여행을 시작했나. 첫 화면으로 돌아왔다가 다시 시작하면 새 여행이다
-function begin() { S.rideWon = false; play.reset(); gear.reset(); S.met.clear(); S.cards = []; tour.forget(); ui.cards(S.cards); ui.hideEnding(); ui.title(false); back.arm(); playing = true; }
+const phone = createPhone({ S, C, ui, options, play });
+let playing = false, left = 0, over = false; // 여행을 시작했나, 이어서 할 장면(관광지는 세지 않는다), 끝까지 마쳤나. 모은 것은 '처음부터 새로 하기'를 고를 때만 비운다
+function begin() { S.rideWon = false; play.reset(); gear.reset(); S.met.clear(); S.cards = []; tour.forget(); ui.cards(S.cards); ui.hideEnding(); ui.title(false); back.arm(); playing = true; left = 0; over = false; }
 function fresh() { if (!playing) begin(); }
 function start() { begin(); enter(0); }
-function theEnd() { S.mode = 'end'; ui.ending(S.cards, Math.round(S.score / Math.max(1, S.met.size)), tour.seen.size); }
+/** 모은 것을 비우기 전에는 늘 확인한다 */
+async function anew() { if (await ui.ask('모은 감귤과 도장, 기록을 비우고 처음부터 새로 시작할까요?', [['no', '아니요, 그대로 둘게요'], ['yes', '네, 새로 시작할게요']]) === 'yes') start(); }
+function resume() { back.arm(); ui.title(false); enter(left); }
+function theEnd() { S.mode = 'end'; over = true; ui.ending(S.cards, Math.round(S.score / Math.max(1, S.met.size)), tour.seen.size); }
 /** 첫 화면으로 */
-function home() { quiet(); ui.drop(); ui.hideEnding(); load(0); playing = false; S.mode = 'title'; ui.say(''); ui.hint(''); ui.compare({}); ui.title(true); play.hide(); S.fade = 0.9; document.getElementById('btnStart').focus(); }
+function home() { if (S.mode !== 'title' && tour.resume === 'rental' && (S.i >= MAIN || S.mode === 'map')) left = 4; /* 렌트카 다음의 관광지에서 왔으면 박물관부터 */ quiet(); ui.drop(); ui.hideEnding(); load(0); S.mode = 'title'; const go = playing && !over; document.getElementById('btnStart').textContent = go ? `이어서 여행하기: ${left + 1}. ${chapters[left].title}` : over ? '새로 여행하기' : '여행 시작하기'; document.getElementById('btnFresh').hidden = !go; ui.say(''); ui.hint(''); ui.compare({}); ui.title(true); play.hide(); S.fade = 0.9; document.getElementById('btnStart').focus(); }
 function quiet() { show.reset(); sea.reset(); race.reset(); ride.reset(); tour.reset(); }
-function enter(i) { quiet(); ui.drop(); ui.hud(true); load(i); if (S.world.startZ) { S.z = S.world.startZ; updateCamera(1, true); } S.near = 0; play.enter(i); S.mode = 'drive'; S.fade = 1; ui.say(chapters[i].intro); ui.hint(i === 0 ? '↑ 키를 누르고 있으면 앞으로 갑니다' : ''); }
-function record() { const ch = chapters[S.i]; if (!S.cards.includes(ch)) { S.cards.push(ch); ui.cards(S.cards); } }
+function enter(i) { if (i < MAIN) { left = i; over = false; } quiet(); ui.drop(); ui.hud(true); load(i); if (S.world.startZ) { S.z = S.world.startZ; updateCamera(1, true); } S.near = 0; play.enter(i); S.mode = 'drive'; S.fade = 1; ui.say(chapters[i].intro); ui.hint(i === 0 ? '↑ 키를 누르고 있으면 앞으로 갑니다' : ''); }
+function record() { const ch = chapters[S.i]; if (!S.cards.includes(ch)) { S.cards.push(ch); ui.cards(S.cards); } play.noted(ch, S.cards.indexOf(ch) + 1); }
 
 async function meetBarrier() {
   if (S.world.trial && !S.felt) await tour.trial();
@@ -139,6 +142,7 @@ function finish() {
 function followPath(dt, k) {
   const p = S.path[0]; if (!p) { crossed(); return; }
   if (S.wait > 0) { S.wait -= dt; S.speed = 0; if (p.yaw !== undefined) S.yawTo = p.yaw; if (p.until && !p.until()) S.wait = Math.max(S.wait, 0.05); if (S.wait <= 0) S.path.shift(); return; }
+  if (p.say) { ui.say(p.say); p.say = ''; }
   p.from ??= { x: S.x, z: S.z, y: S.y }; const f = p.from, ty = p.y ?? f.y, len = Math.hypot(p.x - f.x, p.z - f.z), lift = len < 0.05;
   const v = lift ? p.lift || 0.24 : p.v || C.player.crossSpeed; p.d = (p.d || 0) + dt * v * k; const total = lift ? Math.abs(ty - f.y) : len, u = total < 1e-4 ? 1 : Math.min(1, p.d / total);
   S.x = f.x + (p.x - f.x) * u; S.z = f.z + (p.z - f.z) * u; S.y = f.y + (ty - f.y) * u; S.speed = lift || u >= 1 ? 0 : v * k; S.slopeTo = lift || p.flat || !len ? 0 : (ty - f.y) / len;
@@ -220,7 +224,7 @@ function lens() { camera.fov = (camera.aspect < 0.8 ? C.camera.fov * 1.22 : C.ca
 function updateCamera(dt, snap) {
   if (S.mode === 'view') { compare.camera(look); camera.lookAt(look); camPos.copy(camera.position); sky.dome.position.copy(camera.position); return; }
   if (S.mode === 'sea' && sea.camera(camera.position, look, camera.aspect < 0.8 ? 1.35 : 1)) { if (ui.asking) { if (camera.aspect > 1) look.x += 1; else look.y -= 1.1; } camera.lookAt(look); camPos.copy(camera.position); S.zoom = 1; sky.dome.position.copy(camera.position); return; }
-  const fast = S.mode === 'race' ? race : S.mode === 'ride' ? ride : S.mode === 'tour' ? tour : (S.mode === 'cross' || S.mode === 'finale' || S.mode === 'end') && S.world?.shot ? { camera: S.world.shot, rate: 2.6, zoom: 0 } : null; if (fast && fast.camera(eye, way, camera.aspect < 0.8 ? 1.25 : 1)) { const cut = snap || fast.snap || camPos.distanceTo(eye) > 14, q = cut ? 1 : 1 - Math.exp(-dt * (fast.rate || 6)); camPos.lerp(eye, q); raceLook.lerp(way, q); camera.position.copy(camPos); look.copy(raceLook); if (ui.asking) { if (camera.aspect > 1) look.x += 1.4; else look.y -= 1.2; } camera.lookAt(look); const f = fast.zoom; S.wide = (S.wide || 0) + (f - (S.wide || 0)) * Math.min(1, dt * 4); lens(); S.zoom = 1; if (S.mode === 'cross') { S.easeLook = 1; heldLook.copy(raceLook); } sky.dome.position.copy(camera.position); return; } raceLook.set(S.x, S.y + 1, S.z - 6); if (S.wide) { S.wide = 0; lens(); }
+  const fast = S.mode === 'race' ? race : S.mode === 'ride' ? ride : S.mode === 'tour' ? tour : (S.mode === 'cross' || S.mode === 'finale' || S.mode === 'end') && S.world?.shot ? { camera: S.world.shot, rate: 2.6, zoom: 0 } : S.world?.seat && ['cross', 'dialog', 'arrive', 'out'].includes(S.mode) ? { camera: S.world.seat, rate: 2.2, zoom: 0 } : null; if (fast && fast.camera(eye, way, camera.aspect < 0.8 ? 1.25 : 1)) { const cut = snap || fast.snap || camPos.distanceTo(eye) > 14, q = cut ? 1 : 1 - Math.exp(-dt * (fast.rate || 6)); camPos.lerp(eye, q); raceLook.lerp(way, q); camera.position.copy(camPos); look.copy(raceLook); if (ui.asking) { if (camera.aspect > 1) look.x += 1.4; else look.y -= 1.2; } camera.lookAt(look); const f = fast.zoom; S.wide = (S.wide || 0) + (f - (S.wide || 0)) * Math.min(1, dt * 4); lens(); S.zoom = 1; if (S.mode === 'cross') { S.easeLook = 1; heldLook.copy(raceLook); } sky.dome.position.copy(camera.position); return; } raceLook.set(S.x, S.y + 1, S.z - 6); if (S.wide) { S.wide = 0; lens(); }
   if (S.mode === 'show' && show.camera(eye, way, camera.aspect < 0.8 ? 1.35 : 1)) { const q = show.cutTo ? 1 : 1 - Math.exp(-dt * 4); camPos.lerp(eye, q); raceLook.lerp(way, q); camera.position.copy(camPos); camera.lookAt(look.copy(raceLook)); S.zoom = 1; sky.dome.position.copy(camera.position); return; }
   if (S.mode === 'fit') { gear.camera(eye, way, camera.aspect < 0.8 ? 1.25 : 1); const q = S.fitCut ? 1 : 1 - Math.exp(-dt * 3.5); S.fitCut = false; camPos.lerp(eye, q); look.copy(fitLook.lerp(way, q)); camera.position.copy(camPos); camera.lookAt(look); S.zoom = 1; sky.dome.position.copy(camera.position); return; } fitLook.set(S.x, S.y + 1, S.z);
   const c = C.camera, k = snap ? 1 : 1 - Math.exp(-dt * c.follow), moving = Math.abs(S.speed) / C.player.speed; S.camYaw = snap ? S.yaw : turn(S.camYaw, (S.mode === 'cross' ? S.yaw * 0.72 : S.yaw * 0.25) + (S.world?.camSide?.() || 0), 1 - Math.exp(-dt * 2.2));
@@ -228,7 +232,7 @@ function updateCamera(dt, snap) {
   const inX = 4.7; if (S.world?.indoorFrom !== undefined && S.z < S.world.indoorFrom) hx = THREE.MathUtils.clamp(hx, -inX, inX);
   S.aside = THREE.MathUtils.lerp(S.aside || 0, ui.asking ? 1 : 0, k * 0.6); const wide = camera.aspect > 1;
   hy += S.aside * (wide ? 0.25 : 1.5);
-  if (S.mode === 'cross' && S.world?.camMax) hy = Math.min(hy, S.y + S.world.camMax); // 정류장 지붕이 주인공을 가리지 않게
+  if ((S.mode === 'cross' || (S.crossed && S.world?.endAfterCross)) && S.world?.camMax) hy = Math.min(hy, S.y + S.world.camMax); // 정류장 지붕이 주인공을 가리지 않게
   if (S.mode === 'title') { hx = S.x + 2.4; hz = S.z + 4.1; hy = 1.75; }
   camPos.lerp(look.set(hx, hy, hz), k); if (snap) camPos.set(hx, hy, hz); camera.position.copy(camPos); if (S.mode !== 'title') clearView(camera.position, dt, snap);
   if (!options.calm && moving > 0.02) { const r = S.world?.rough?.(S.z) ?? 0.25, a = c.shake * moving * (0.5 + r * 2.2) * gear.feel.ride; camera.position.y += Math.sin(S.t * 23) * a; camera.position.x += Math.sin(S.t * 17.3) * a * 0.5; }
@@ -275,10 +279,10 @@ function draw() {
 
 // 점검용 통로: tools/check.mjs가 이 함수로 자동 플레이하고 화면을 찍는다.
 const back = createBack({ S, ui, chapters, compare, sea, show, tour, enter, home, pick: () => pick.open() });
-const pick = createPick({ S, chapters, back, place: (i) => { ui.drop(); fresh(); ui.hideEnding(); ui.title(false); enter(i); } });
+const pick = createPick({ S, chapters, back, kept: () => playing, place: (i) => { ui.drop(); fresh(); ui.hideEnding(); ui.title(false); enter(i); } });
 window.__game = { MAIN, tour, back, home, ride, show, S, options, keys, ui, renderer, scene, camera, sun, me, chapters, start, enter, step, tune, draw, compare, play, sea, gear, race, post, mirror, hold: false };
 load(0); ui.cards(S.cards);
 const first = document.getElementById('btnStart'); first.disabled = document.getElementById('btnCompareAll').disabled = document.getElementById('btnTour').disabled = document.getElementById('btnPick').disabled = false; first.textContent = '여행 시작하기';
-document.getElementById('btnTour').onclick = () => { ui.title(false); tour.open('title'); back.arm(); }; document.getElementById('btnTourEnd').onclick = () => { ui.hideEnding(); tour.open('end'); };
+document.getElementById('btnFresh').onclick = anew; document.getElementById('btnTour').onclick = () => { ui.title(false); tour.open('title'); back.arm(); }; document.getElementById('btnTourEnd').onclick = () => { ui.hideEnding(); tour.open('end'); };
 let last = performance.now();
 renderer.setAnimationLoop((now) => { const ms = now - last, dt = Math.min(0.05, ms / 1000); last = now; if (window.__game.hold) return; tune(ms); if (!ui.paused) step(dt); draw(); });

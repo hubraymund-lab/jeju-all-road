@@ -35,13 +35,13 @@ export default {
     root.add(K.at(K.tactileLine(0, -35.2, -62.2, { end: true }), 0, Y, 0));
     const barrier = K.group(walk(-1.6, 1.6), kerb(-1.6, 1.6), K.at(K.brokenTactile(0, -30.4, -35.2), 0, Y, 0));
     const fixed = K.group(K.ramp(3.2, [0, 0, -30], [0, Y, -32], surface('paving', 1.35, 0.85)), K.at(K.tactileLine(0, -32.2, -35.2, { start: true }), 0, Y, 0));
-    const helper = K.at(K.person({ top: 0xd8b45a }), 1.5, 0, -28.2, 1.2);
+    const helper = K.at(K.person({ top: 0xd8b45a }), 1.4, 0, -29.3, 1.1);
     const help = K.group(helper, K.ramp(1.1, [0, 0.02, -28.5], [0, Y + 0.02, -30.15], paint(0xbfc5c4, 0.45, { metalness: 0.5 })));
     const people = K.walkers([[-2.6, -14, -1], [2.5, -46, 1], [-4.6, -40, 1], [4.4, -8, -1], [1.6, -22, 1, 0.9, { baby: 0x7d5f86, wear: 'jacket' }], [-1.7, -54, 1, 0.6, { elder: true, cane: true, hat: true }], [-6.2, -20, -1]]); root.add(people);
     root.add(barrier, fixed, help);
     const cut = (x) => [{ x, z: -30, y: 0 }, { x, z: -32, y: Y }], straight = [...cut(0), { x: 0, z: -35 }];
     return { root, barrier, fixed, help, wet: { puddles: [[3.6, -14, 2, 2.6], [-4.4, -19, 1.8, 3], [-2.6, -7, 1.3, 1.8], [6.4, -24, 2.4, 2], [2.2, -2, 1.1, 1.5], [-2.5, -42, 1.2, 1.9], [2.6, -47, 1.4, 2.2], [-3, -53, 1.5, 2], [2.3, -38.5, 1, 1.4]] }, startZ: 37, indoorUntil: 9.2, keyUntil: 11, roof: inside.userData.roof, stop: { z: desk.z, shop: 'share', yaw: -0.5, say: '좋아요! 함께 가 봐요. 유리문을 나서면 소나기가 막 그친 제주예요.' }, waterY: (z) => (z < -35 ? Y : 0), yAfter: Y, keepBarrier: true,
-      paths: { detour: [{ x: 6.2, z: -27.6 }, ...cut(6.5), { x: 5, z: -34 }, { x: 0.8, z: -36.2 }], help: [{ x: 0, z: -28.2, y: 0 }, { x: 0, z: -30.05, y: Y }, { x: 0, z: -35 }], record: straight },
+      paths: { detour: [{ x: 6.2, z: -27.6 }, ...cut(6.5), { x: 5, z: -34 }, { x: 0.8, z: -36.2 }], help: [{ x: 0, z: -27.5, y: 0 }, { x: 0, z: -28.2, y: 0 }, { x: 0, z: -30.05, y: Y }, { x: 0, z: -35 }], record: straight },
       update(dt, t, p) { inside.visible = p.z > -4; if (inside.visible) { near.copy(p).sub(inside.position); K.standing(inside.userData.folk, t, dt, near); if (p.z > 24) inside.userData.staff.userData.wave(t); else inside.userData.staff.userData.idle(t); } people.userData.update(dt, t, p); people.children.forEach((c) => { c.position.y = c.position.z < -30 ? Y : 0; }); helper.userData.wave(t); } };
   },
 };

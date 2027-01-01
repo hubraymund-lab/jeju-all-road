@@ -36,7 +36,7 @@ export default {
     for (let i = 0; i < 9; i++) { const b = K.box(0.12, 0.013, 2.5, yellow, hx, 0.005, CZ - 2.1 + i * 0.52); b.rotation.y = 1.05; hatch.add(b); }
     for (const x of [-1.2, 1.2]) hatch.add(K.box(0.1, 0.014, 5.2, blue, hx + x, 0.005, CZ)); for (const z of [-2.6, 2.6]) hatch.add(K.box(2.5, 0.014, 0.1, blue, hx, 0.005, CZ + z));
     hatch.add(K.at(K.sign(['경사로 펴는 자리', '넓게 비워 주세요'], { w: 1.9, h: 0.7, y: 2.1, bg: '#1d5f9e', size: 88 }), hx, 0, CZ - 4));
-    const helper = K.at(K.person({ top: 0x2f5d7c, wear: 'jacket', long: true }), -1.7, 0, -37.6, 0.25), help = K.group(helper), crew = K.accessManager(), M = crew.userData; crew.position.set(CX - 2.6, 0, CZ + 4.2); crew.rotation.y = -0.5;
+    const helper = K.at(K.person({ top: 0x2f5d7c, wear: 'jacket', long: true }), -1.7, 0, -37.6, 0.25), help = K.group(helper), crew = K.accessManager(), M = crew.userData; crew.position.set(CX - 2.6, 0, CZ + 4.2); crew.rotation.y = -0.5; M.with = true; // 타는 일을 함께하는 사람이라 비켜서지 않는다
     root.add(nbBarrier, hatch, help, crew);
 
     // ── 타는 순서 ── zD: 옆문 가운데, slope: 경사로 위 높이
@@ -44,7 +44,7 @@ export default {
     const at = { s: 'wait', t: 0, me: null, door: 0, ramp: 0, guard: 0, way: [] }, go = (n, way = []) => { at.s = n; at.t = 0; at.way = way; }, k01 = (a, b) => Math.min(1, Math.max(0, (at.t - a) / (b - a)));
     const ready = (me) => { at.me = me; go('walk', [[sill - 0.55, zD() + 1.1]]); };
     const tie = (me) => { at.me = me; go('turn'); };
-    const board = (x0, z0) => [{ x: x0, z: z0 }, { x: -1.0, z: () => zD() }, { x: -0.55, z: () => zD(), yaw: -Math.PI / 2, call: ready, wait: 0.3, until: () => at.s === 'push' }, { x: foot + 0.05, z: () => zD(), y: 0, v: 0.8 }, { x: sill + 0.1, z: () => zD(), y: V.floor, v: 0.8 }, { x: CX + V.seat[0], z: () => van.position.z + V.seat[1], y: V.floor, v: 0.7, yaw: 0, call: tie, wait: 0.3, until: () => at.s === 'done' && at.t > 0.6 }];
+    const board = (x0, z0) => [{ x: x0, z: z0 }, { x: -1.7, z: () => zD() }, { x: -1.25, z: () => zD(), yaw: -Math.PI / 2, call: ready, wait: 0.3, until: () => at.s === 'push' }, { x: foot + 0.05, z: () => zD(), y: 0, v: 0.8 }, { x: sill + 0.1, z: () => zD(), y: V.floor, v: 0.8 }, { x: CX + V.seat[0], z: () => van.position.z + V.seat[1], y: V.floor, v: 0.7, yaw: 0, call: tie, wait: 0.3, until: () => at.s === 'done' && at.t > 0.6 }];
     const path = (x0, z0) => board(x0, z0).map((p) => (typeof p.z === 'function' ? { ...p, get z() { return board.z(p); } } : p)); board.z = (p) => p.z();
     const STEP = {
       wait(dt, t, pos) { M.greet(t, pos.distanceTo(crew.position) < 9); M.look(pos, dt); },
@@ -52,7 +52,7 @@ export default {
       door(dt) { M.face(Math.PI / 2, dt); M.hands(k01(0, 0.3), 0.95, 0.3); at.door = k01(0.2, 1.3); if (at.t > 1.4) go('side', [[foot - 0.42, zD() + 0.72], [foot - 0.36, zD()]]); },
       side(dt) { if (M.route(at.way, dt, 1.9)) go('pull'); },
       // 손잡이를 잡고 뒷걸음으로 경사로를 꺼낸 뒤 바닥에 내려놓는다
-      pull(dt) { M.face(Math.PI / 2, dt); at.ramp = k01(0.35, 1.9); const u = Math.min(1, at.ramp / 0.7), down = Math.max(0, (at.ramp - 0.68) / 0.32); crew.position.x = Math.min(foot - 0.36, sill - 0.5 - u * 1.62); M.hands(1, 0.38 - down * 0.32, 0.38); if (at.ramp >= 1 && !at.click) { at.click = true; sfx('drum'); } at.guard = k01(1.95, 2.5); if (at.t > 2.6) { M.hands(0); go('behind', [[foot - 0.5, zD() + 0.95], [-1.55, zD() + 0.9], [-1.55, zD()]]); } },
+      pull(dt) { M.face(Math.PI / 2, dt); at.ramp = k01(0.35, 1.9); const u = Math.min(1, at.ramp / 0.7), down = Math.max(0, (at.ramp - 0.68) / 0.32); crew.position.x = Math.min(foot - 0.36, sill - 0.5 - u * 1.62); M.hands(1, 0.38 - down * 0.32, 0.38); if (at.ramp >= 1 && !at.click) { at.click = true; sfx('drum'); } at.guard = k01(1.95, 2.5); if (at.t > 2.6) { M.hands(0); go('behind', [[foot - 0.5, zD() + 1.15], [-2.25, zD() + 1.1], [-2.25, zD()]]); } },
       behind(dt) { if (M.route(at.way, dt, 2)) { M.grab(at.me); at.me.userData.pushed(true); go('push'); } },
       push(dt, t) { M.stoop = Math.min(1, Math.max(0, (crew.position.x - (sill - 0.75)) / 0.5)); M.update(dt, t, at.me, under); },
       // 차 안: 앞을 보고 돌아선 뒤 바퀴를 잠그고, 네 귀퉁이와 벨트를 맨다
@@ -64,7 +64,7 @@ export default {
       done(dt, t) { M.greet(t, true); },
     };
     return { root, barrier: nbBarrier, fixed: hatch, help, wet: { puddles: [[-3.2, -8, 1.7, 2.3], [3.6, -17, 2.2, 2.6], [-2.4, -21, 1.4, 2], [4.8, -28, 1.7, 2], [-7, -30, 2.4, 2], [1.2, -24.5, 1, 1.2]] }, bounds: [-3, 3], endAfterCross: true, keepBarrier: true, ride: true, board: at,
-      paths: { detour: [{ x: 0.2, z: -26.8, call: () => { st.cz = CZ - 9; }, wait: 2.6 }, ...path(-1.6, -35)], help: [{ x: 0.2, z: -26.8, call: () => { st.nz = CZ - 18; }, wait: 2.4 }, ...path(-1.4, -30.4)], record: path(-1.4, -30.4) },
+      paths: { detour: [{ x: 0.2, z: -26.8, call: () => { st.cz = CZ - 9; }, wait: 2.6 }, ...path(-1.6, -35)], help: [{ x: 0.2, z: -26.8, call: () => { st.nz = CZ - 18; }, wait: 2.4 }, ...path(-1.4, -30.4)], record: [{ x: -0.9, z: -27.6 }, ...path(-1.4, -30.4)] }, // 직원 앞을 돌아간다
       // 경사로에서는 비스듬히, 차 안에서는 열린 문밖에서 들여다본다
       camSide: () => ({ turn: -1.28, strap: -1.28, out: -1.12, stow: -0.98, shut: -0.8, done: -0.7 }[at.s] ?? (['walk', 'door', 'side', 'pull', 'behind', 'push'].includes(at.s) ? 0.42 : 0)), camMax: 1.75,
       setFixed(on) { at.door = at.ramp = at.guard = on ? 1 : 0; crew.position.set(CX - 2.3, 0, CZ + 2.9); },

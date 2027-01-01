@@ -67,7 +67,7 @@ export function createUI({ chapters, onStart, onAgain, onOptions, onCompare }) {
     },
     ending(list, score, tours = 0) {
       $('hud').hidden = $('pad').hidden = true; ui.say(''); ui.hint(''); $('ending').hidden = false; $('ending').scrollTop = 0; ui.compare({});
-      $('endScore').textContent = `아홉 곳${tours ? `과 관광지 ${tours}곳` : ''}을 모두 지났습니다. 오늘 이어진 길 ${score}%, 다음 사람을 위한 기록 ${list.length}장.`;
+      $('endScore').textContent = `${['', '', '', '', '', '', '', '', '', '아홉', '열', '열한'][MAIN]} 곳${tours ? `과 관광지 ${tours}곳` : ''}을 모두 지났습니다. 오늘 이어진 길 ${score}%, 다음 사람을 위한 기록 ${list.length}장.`;
       $('endCards').innerHTML = list.length ? list.map(cardHTML).join('') : '<p>이번 여행에는 기록을 남기지 않았어요. 다시 여행하며 제안을 모아 볼 수 있습니다.</p>';
       play?.ending(list.length); $('ending').querySelector('h1').focus({ preventScroll: true });
     },

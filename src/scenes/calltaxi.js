@@ -30,7 +30,7 @@ export default {
     const barrier = K.group(K.at(K.group(K.cyl(0.04, 0.04, 2.2, paint(0x7f8a8d), 0, 1.1, 0), q), -0.2, 0, -32.6));
     const eta = textPanel(['콜택시 3분 뒤 도착', '기다려 주셔서 고맙습니다'], { w: 2.2, h: 0.62, bg: '#12262b', fg: '#ffd27a', size: 80 }); eta.position.set(-1.2, 2.25, -32.55); const here = textPanel(['콜택시가 도착했습니다', '리프트를 내리고 있어요'], { w: 2.2, h: 0.62, bg: '#1d5f4a', fg: '#fff', size: 80 }); here.position.copy(eta.position); here.visible = false;
     const fixed = K.group(K.box(3.6, 0.1, 2.2, paint(0x2f5d6b, 0.5), -1.3, 2.75, -33.4), K.box(3.4, 1.7, 0.05, paint(0xa9ccd3, 0.08, { transparent: true, opacity: 0.3 }), -1.3, 1.3, -34.4), here, ...[[-3, -34.4], [0.4, -34.4], [-3, -32.4], [0.4, -32.4]].map(([x, z]) => K.cyl(0.045, 0.045, 2.75, paint(0x7f8a8d, 0.4, { metalness: 0.5 }), x, 1.37, z)), eta, K.at(K.bench(), -2, 0, -34));
-    const helper = K.at(K.person({ top: 0x5b7a55, hat: true }), 1.7, 0, -30.6, 2.2), help = K.group(helper);
+    const helper = K.at(K.person({ top: 0x5b7a55, hat: true }), 2.05, 0, -30.8, 2.2), help = K.group(helper);
     const driver = K.at(K.person({ top: 0x2b6f77 }), LANE - 1.6, 0, STOP + 3.3, -0.9); driver.visible = driver.userData.shown = false; const people = K.walkers([[-2.5, -8, -1], [-2.7, -50, 1, 0.55, { elder: true, cane: true, hat: true }], [-2.2, -62, 1]]); root.add(driver, barrier, fixed, help, people);
     const back = STOP + van.userData.back, lift = (k, y) => van.userData.set(Math.max(0, y - 0.05));
     const go = () => { st.tz = STOP; };

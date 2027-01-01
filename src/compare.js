@@ -20,7 +20,7 @@ export function createCompare({ S, C, scene, camera, me, ui, chapters, load, dis
     get gallery() { return gallery; }, get on() { return on; },
     /** all이면 모든 장면을 넘겨 보고, 아니면 지금 장면만 본다 */
     open(all, connected = false) {
-      saved = { caption: ui.caption, wear: { ...S.wear }, fields: Object.fromEntries(KEEP.map((k) => [k, S[k]])) }; gallery = all;
+      saved = { clock: S.clock, caption: ui.caption, wear: { ...S.wear }, fields: Object.fromEntries(KEEP.map((k) => [k, S[k]])) }; gallery = all;
       if (saved.fields.mode === 'title') ui.title(false); if (saved.fields.mode === 'end') ui.showEnding(false);
       ui.hint(''); api.go(all ? 0 : S.i, connected);
     },
@@ -36,7 +36,7 @@ export function createCompare({ S, C, scene, camera, me, ui, chapters, load, dis
     toggle() { if (S.mode === 'view') api.show(!on); else if (S.mode === 'drive') api.open(false, true); },
     close() {
       if (!saved) return; const f = saved.fields; dispose(S.world.root); const moved = S.i !== f.i; Object.assign(S, f); scene.add(S.world.root); mirror.set(S.world.wet);
-      for (const k in saved.wear) wear(k, saved.wear[k]); if (moved) setTime(S.i); relight(); S.speed = 0; S.fade = 0.9; ui.chapter(S.i); ui.say(saved.caption); saved = null;
+      for (const k in saved.wear) wear(k, saved.wear[k]); if (moved) { S.clock = saved.clock; setTime(S.clock); } relight(); S.speed = 0; S.fade = 0.9; ui.chapter(S.i); ui.say(saved.caption); saved = null;
       if (f.mode === 'title') ui.title(true); if (f.mode === 'end') ui.showEnding(true); ui.compare({ view: false, drive: f.mode === 'drive' });
     },
     /** 세로 화면에서는 조금 물러나 같은 폭을 담는다 */

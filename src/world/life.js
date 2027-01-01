@@ -24,7 +24,10 @@ export function walkers(list, [lo, hi] = []) {
   g.userData.update = (dt, t, player, also) => ps.forEach((p) => {
     const w = p.userData.w, dz = p.position.z - player.z, dist = Math.hypot(dz, p.position.x - player.x), ahead = Math.abs(dz) < 6.5 && Math.sign(-dz) === w.dir, close = Math.abs(dz) < 6.5 && Math.abs(w.x - player.x) < 1.7;
     const by = also && Math.abs(p.position.z - also.z) < 3.4 && Math.abs(p.position.x - also.x) < 1.5; // 함께 가는 매니저도 비켜 간다
-    const goal = by ? also.x + (Math.sign(p.position.x - also.x) || 1) * 1.7 : close ? player.x + (Math.sign(w.x - player.x) || 1) * 1.75 : w.x, vx = clamp((goal - p.position.x) * 1.8, -1, 1); w.v += ((close && dist < 2.6 ? 0.45 : 1) - w.v) * Math.min(1, dt * 3);
+    // 주인공과 매니저가 나란히 있으면 두 사람 사이로 들어가지 않고 바깥쪽으로 돌아간다
+    const near = [...(close || (by && Math.abs(dz) < 6.5) ? [[player.x, 1.75]] : []), ...(by ? [[also.x, 1.7]] : [])], ok = (x) => near.every(([c, r]) => Math.abs(x - c) > r - 0.05); let goal = w.x;
+    if (near.length && !ok(goal)) { const from = p.position.x, cost = (x) => Math.abs(x - from) + (Math.abs(x) > 4.3 ? 4 : 0) + ((x - player.x) * (from - player.x) < 0 ? 3 : 0), c = near.flatMap(([m, r]) => [m - r, m + r]).filter(ok).sort((a, b) => cost(a) - cost(b)); goal = c[0] ?? goal; }
+    const hurry = close && dist < 2.4 ? 1.9 : 1, vx = clamp((goal - p.position.x) * 1.8 * hurry, -hurry, hurry); w.v += ((close && dist < 2.6 ? 0.45 : 1) - w.v) * Math.min(1, dt * 3);
     p.position.x += vx * dt; p.position.z += w.dir * w.speed * w.v * dt; if (lo !== undefined) { if (p.position.z > hi) w.dir = -1; else if (p.position.z < lo) w.dir = 1; } else if (p.position.z > 8) p.position.z = -62; else if (p.position.z < -62) p.position.z = 8;
     p.rotation.y = turn(p.rotation.y, Math.atan2(vx * 0.8, w.dir * w.speed), Math.min(1, dt * 4)); const v = Math.hypot(vx, w.speed * w.v); w.phase += dt * v * 4.4 / p.userData.kit.root.scale.y;
     p.userData.walk(w.phase, 0.2 + 0.28 * Math.min(1, v)); if (w.baby) p.userData.pushing(); p.userData.look(ahead && dist < 6 ? player : null, dt);

@@ -35,7 +35,11 @@ export const CONFIG = {
     { file: 'assets/sky/sky-3.jpg', imgElev: 8, elev: 15, azim: -70, exposure: 0.9, sat: 1.15, tintTop: [1.06, 0.92, 0.88], tintLow: [1.3, 0.94, 0.64], sun: 0xffc884, power: 2.8, env: 0.42, fogNear: 60, fogFar: 340, top: 0x5f7fa0, low: 0xf2d0ad },
     { file: 'assets/sky/sky-3.jpg', imgElev: 8, elev: 13, azim: -52, exposure: 0.95, sat: 1.15, tintTop: [0.98, 0.96, 0.94], tintLow: [1.26, 0.98, 0.72], sun: 0xffd49a, power: 3.1, env: 0.8, fogNear: 60, fogFar: 520, bloom: 0.8, top: 0x5a86a8, low: 0xf0d6b6 },
     { file: 'assets/sky/sky-3.jpg', imgElev: 8, elev: 10, azim: -34, flip: true, exposure: 0.82, sat: 1.25, tintTop: [1.04, 0.84, 0.92], tintLow: [1.42, 0.86, 0.52], sun: 0xffa95c, power: 2.9, env: 0.75, fogNear: 30, fogFar: 300, bloom: 0.8, top: 0x5b6f97, low: 0xf4b98a },
-    { file: 'assets/sky/sky-4.jpg', imgElev: 2.1, elev: 8, azim: 16, exposure: 0.42, sat: 1.05, tintTop: [0.96, 0.95, 1.02], tintLow: [1.3, 0.94, 0.66], sun: 0xffb876, power: 3.5, env: 1.35, fogNear: 60, fogFar: 1100, band: 1.6, bloom: 0.5, top: 0x4c5d8c, low: 0xf79d62 },
+    { hold: true, file: 'assets/sky/sky-4.jpg', imgElev: 2.1, elev: 8, azim: 16, exposure: 0.42, sat: 1.05, tintTop: [0.96, 0.95, 1.02], tintLow: [1.3, 0.94, 0.66], sun: 0xffb876, power: 3.5, env: 1.35, fogNear: 60, fogFar: 1100, band: 1.6, bloom: 0.5, top: 0x4c5d8c, low: 0xf79d62 },
+    // 삼달다방: 별이 뜬 밤. 달빛은 옅고 푸르게, 나머지는 전구와 모닥불이 맡는다
+    { hold: true, file: 'assets/sky/sky-2.jpg', imgElev: 38, elev: 40, azim: -28, exposure: 0.5, sat: 0.7, tintTop: [0.035, 0.06, 0.15], tintLow: [0.1, 0.13, 0.27], sun: 0x9db6ff, power: 0.75, env: 0.4, fogNear: 30, fogFar: 420, bloom: 0.95, top: 0x0b1430, low: 0x222c4c },
+    // 모두의 비행기: 맑은 아침. 구름 위까지 보이게 안개를 멀리 둔다
+    { hold: true, file: 'assets/sky/sky-1.jpg', imgElev: 48, elev: 27, azim: -96, exposure: 0.98, sat: 1.0, tintTop: [0.9, 1.0, 1.08], tintLow: [1.08, 1.0, 0.92], sun: 0xffeccc, power: 3.2, env: 0.85, fogNear: 110, fogFar: 1500, top: 0x3c84c6, low: 0xd6e6ee },
     // 관광지: 성산일출봉, 정방폭포, 만장굴, 별과 하늘 박물관, 놀이동산, 워터파크. 렌트카로 도는 한낮
     { file: 'assets/sky/sky-1.jpg', imgElev: 48, elev: 40, azim: -118, flip: true, exposure: 1.0, sat: 0.95, tintTop: [0.92, 1.0, 1.06], tintLow: [1.0, 1.0, 1.0], sun: 0xfff0d6, power: 3.3, env: 0.85, fogNear: 90, fogFar: 1500, top: 0x3f86c6, low: 0xcfe4ee },
     { file: 'assets/sky/sky-1.jpg', imgElev: 48, elev: 46, azim: 128, exposure: 1.0, sat: 0.92, tintTop: [0.94, 1.0, 1.04], tintLow: [1.02, 1.0, 0.97], sun: 0xfff0d8, power: 3.3, env: 0.85, fogNear: 50, fogFar: 600, top: 0x4287c2, low: 0xd6e4e8 },
@@ -43,6 +47,8 @@ export const CONFIG = {
     { file: 'assets/sky/sky-2.jpg', imgElev: 38, elev: 36, azim: -120, flip: true, exposure: 0.95, sat: 1.2, tintTop: [1.0, 0.98, 0.94], tintLow: [1.16, 1.0, 0.8], sun: 0xffe6bd, power: 3.2, env: 0.85, fogNear: 38, fogFar: 380, top: 0x4a88bb, low: 0xe0e3de },
     { file: 'assets/sky/sky-1.jpg', imgElev: 48, elev: 38, azim: -128, exposure: 1.0, sat: 1.0, tintTop: [0.95, 1.0, 1.04], tintLow: [1.04, 1.0, 0.94], sun: 0xffedcc, power: 3.3, env: 0.85, fogNear: 60, fogFar: 700, top: 0x4287c2, low: 0xd6e4e8 },
     { file: 'assets/sky/sky-1.jpg', imgElev: 48, elev: 48, azim: -132, flip: true, exposure: 1.02, sat: 1.0, tintTop: [0.92, 1.0, 1.06], tintLow: [1.0, 1.0, 1.0], sun: 0xfff1dc, power: 3.35, env: 0.88, fogNear: 60, fogFar: 700, top: 0x3f86c6, low: 0xcfe4ee },
+    { file: 'assets/sky/sky-1.jpg', imgElev: 48, elev: 36, azim: -62, exposure: 1.0, sat: 1.0, tintTop: [0.92, 1.0, 1.06], tintLow: [1.02, 1.0, 0.97], sun: 0xfff0d6, power: 3.3, env: 0.9, fogNear: 120, fogFar: 1700, top: 0x3f86c6, low: 0xcfe4ee },
+    { file: 'assets/sky/sky-1.jpg', imgElev: 48, elev: 30, azim: -48, exposure: 1.0, sat: 1.0, tintTop: [0.92, 1.0, 1.06], tintLow: [1.06, 1.0, 0.92], sun: 0xfff0d6, power: 3.3, env: 0.9, fogNear: 120, fogFar: 1700, top: 0x3f86c6, low: 0xcfe4ee },
   ],
   // 공기와 색. mist 땅에 깔리는 안개의 짙기, high 안개 높이(m), glow 해 쪽 안개가 물드는 정도, shafts 빛줄기, shade·light 그늘과 밝은 곳의 색, contrast·sat 대비와 채도, vig 가장자리 어두움. 시간대 표와 순서가 같다
   look: [
@@ -55,12 +61,16 @@ export const CONFIG = {
     { mist: 0.003, high: 5, glow: 0.55, shafts: 0.35, shade: [0.92, 0.98, 1.08], light: [1.05, 1.0, 0.93], contrast: 0.17, sat: 1.06, vig: 0.15 },
     { mist: 0.0042, high: 4, glow: 0.6, shafts: 0.45, shade: [0.92, 0.95, 1.12], light: [1.06, 1.0, 0.92], contrast: 0.17, sat: 1.06, vig: 0.2 },
     { mist: 0.0012, high: 6, glow: 0.3, shafts: 0.32, shade: [0.9, 0.97, 1.1], light: [1.04, 1.0, 0.95], contrast: 0.18, sat: 1.1, vig: 0.16 },
+    { mist: 0.0016, high: 4, glow: 0.2, shafts: 0, shade: [0.86, 0.95, 1.18], light: [1.05, 1.0, 0.92], contrast: 0.16, sat: 1.08, vig: 0.24 },
+    { mist: 0.0006, high: 9, glow: 0.35, shafts: 0, shade: [0.94, 0.99, 1.07], light: [1.04, 1.0, 0.95], contrast: 0.16, sat: 1.1, vig: 0.15 },
     { mist: 0.0007, high: 14, glow: 0.35, shafts: 0, shade: [0.94, 0.99, 1.07], light: [1.03, 1.0, 0.96], contrast: 0.17, sat: 1.1, vig: 0.14 },
     { mist: 0.0022, high: 9, glow: 0.45, shafts: 0.2, shade: [0.92, 0.99, 1.06], light: [1.03, 1.0, 0.96], contrast: 0.17, sat: 1.1, vig: 0.16 },
     { mist: 0.0016, high: 5, glow: 0.35, shafts: 0, shade: [0.95, 0.98, 1.05], light: [1.04, 1.0, 0.95], contrast: 0.15, sat: 1.05, vig: 0.24 },
     { mist: 0.0014, high: 5, glow: 0.35, shafts: 0, shade: [0.94, 0.98, 1.08], light: [1.03, 1.0, 0.96], contrast: 0.15, sat: 1.08, vig: 0.2 },
     { mist: 0.0012, high: 6, glow: 0.35, shafts: 0, shade: [0.95, 0.99, 1.06], light: [1.03, 1.0, 0.96], contrast: 0.17, sat: 1.12, vig: 0.14 },
     { mist: 0.0012, high: 6, glow: 0.35, shafts: 0, shade: [0.94, 1.0, 1.06], light: [1.03, 1.0, 0.97], contrast: 0.17, sat: 1.12, vig: 0.14 },
+    { mist: 0.0006, high: 8, glow: 0.35, shafts: 0, shade: [0.94, 0.99, 1.07], light: [1.03, 1.0, 0.96], contrast: 0.17, sat: 1.12, vig: 0.14 },
+    { mist: 0.0006, high: 8, glow: 0.35, shafts: 0, shade: [0.94, 0.99, 1.07], light: [1.03, 1.0, 0.96], contrast: 0.17, sat: 1.12, vig: 0.14 },
   ],
   scatter: { full: 1, small: 0.45, lite: 0.35 }, // 풀·자갈·조개 개수 배율: 보통, 작은 화면, 느린 기기
   // 느린 기기에서 한 칸씩 가볍게 한다. slowMs보다 느린 화면이 frames장 이어지면 다음 단계로.
@@ -113,6 +123,8 @@ export const CONFIG = {
   // 놀이 요소. reach 감귤을 줍는 거리(m), see 미션 표시가 보이는 거리(m)
   // 폰 전용 화면: 짧은 쪽이 이 폭(px)보다 작고 손가락으로 쓰면 켠다. 자막은 read + 글자 수 × readChar초 뒤에 걷히고, 미션은 mission초 동안 펼친다('천천히'는 1.7배)
   phone: { under: 600, read: 2.6, readChar: 0.1, mission: 6 },
+  // 사람 사이를 지나기 (m, m/s). half: 휠체어 반폭에 사람 몸을 더한 너비, front·back: 앞뒤로 비워 두는 길이, ahead: 그보다 이만큼 앞에서부터 비켜서기 시작, pass: 달리기에서 뒤따라 앞지르는 선수가 미리 비켜서는 길이
+  crowd: { half: 0.62, touch: 0.48, front: 0.9, back: 0.62, pass: 1.1, ahead: 1.5, step: 3.4, hurry: 3.2, home: 0.8, slide: 2.4, modes: ['drive', 'dialog', 'cross', 'arrive', 'tour', 'race', 'finale'] },
   play: {
     reach: 1.15, see: 26, toastSec: 4, stampSec: 2.6,
     gauge: { period: 4.4, slow: 1.9, zone: 0.4, grow: 0.25 }, // 표시가 한 번 오가는 시간(초), 천천히 배율, 칸 너비, 놓칠 때 넓어지는 양

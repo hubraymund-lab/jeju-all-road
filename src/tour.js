@@ -7,7 +7,7 @@ import { MAIN } from './scenes/index.js';
 // 장면 파일의 trial(느껴 보기)과 reward(이어진 다음의 즐거움)는 여기서 만든 도구 T만 쓴다. 언제든 그만둘 수 있고 점수에는 영향이 없다.
 const $ = (id) => document.getElementById(id), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), damp = (a, b, k) => a + (b - a) * Math.min(1, k), V = THREE.Vector3;
 /** 지도 위의 자리(0~100) */
-const PINS = [[88, 38], [52, 88], [73, 27], [34, 33], [20, 70], [66, 80]];
+const PINS = [[88, 38], [52, 88], [73, 27], [34, 33], [20, 70], [66, 80], [45, 21], [61, 19]];
 export function createTour({ S, C, ui, me, play, keys, chapters, go }) {
   const Q = C.tour, touch = matchMedia('(pointer:coarse)').matches; let task = null, cam = null, tapped = 0, held = 0, up = 0, out = false, on = false, resume = 'rental'; const seen = new Set(), felt = new Map(), eye = new V(), at = new V();
   const slow = () => (options.slow ? C.player.slowFactor : 1);
@@ -25,7 +25,7 @@ export function createTour({ S, C, ui, me, play, keys, chapters, go }) {
     /** 단추를 방금 눌렀나 */ tap() { const n = tapped; tapped = 0; return n > 0; }, get held() { return !!(held || keys.up); }, get side() { return keys.right - keys.left; },
     /** 카메라 자리와 보는 곳. 세로 화면에서는 back배만큼 물러난다 */
     cam(e, l, { rate = 4, back = 1.3, snap = false } = {}) { cam = { e, l, rate, back, snap: snap || !cam }; }, free() { cam = null; },
-    say: (t) => ui.say(t), photo: () => play.photo(), get camAt() { return cam; },
+    say: (t) => ui.say(t), time: (j) => go.time(j), ask: async (text, items) => { if (out) return items.at(-1)[0]; S.mode = 'tour'; const a = await ui.ask(text, items); S.mode = 'tour'; return a; }, photo: () => play.photo(), get camAt() { return cam; },
     /** 화면을 잠깐 어둡게 하고 그 사이에 바꾼다 */
     async cut(fn) { if (!out) await run((dt) => { S.fade = Math.min(1.15, S.fade + dt * 3.9); return S.fade >= 1.1; }); fn(); if (cam) cam.snap = true; },
     /** 눈에 보이는 모습을 바꾼다(흐리게, 어둡게) */ see(filter) { $('stage').style.filter = filter || ''; },
@@ -55,14 +55,14 @@ export function createTour({ S, C, ui, me, play, keys, chapters, go }) {
     const q = S.world.trial, id = S.i; S.felt = true; S.speed = 0; ui.say(''); ui.hint(''); S.mode = 'tour';
     if (!(await play.card({ title: q.title, text: `${q.text} 언제든 그만둘 수 있고 점수에는 영향이 없어요.`, how: q.how.map((h) => h.map(words)), ok: '느껴 보기', close: '건너뛰고 길 고르기' }))) return;
     const home = { x: S.x, y: S.y, z: S.z, yaw: 0, yawTo: 0, slope: 0 }; panel('잠깐 느껴 보기', '그만 느껴 보기'); await q.run(T); if (!out) felt.set(id, q.felt); out = false; T.btn('');
-    await T.cut(() => { q.end?.(T); T.see(''); Object.assign(S, home); for (const k of ['pose', 'vest', 'beach']) if (me.userData[k]) me.userData[k](false); }); clear(); S.fade = 1; S.zoom = 1;
+    await T.cut(() => { q.end?.(T); T.see(''); Object.assign(S, home); for (const k of ['pose', 'vest', 'beach', 'seat', 'grab', 'water', 'pushed']) if (me.userData[k]) me.userData[k](false); }); clear(); S.fade = 1; S.zoom = 1;
   }
   /** 길이 이어진 다음 만나는 것 */
   async function reward() {
-    const q = S.world.reward, id = S.i, ch = chapters[id]; S.rewarded = true; S.speed = 0; ui.say(''); ui.hint(''); S.mode = 'tour'; seen.add(id);
+    const q = S.world.reward, id = S.i, ch = chapters[id]; S.rewarded = true; S.speed = 0; ui.say(''); ui.hint(''); S.mode = 'tour'; if (id >= MAIN) seen.add(id);
     if (await play.card({ title: q.title, text: q.text, how: q.how.map((h) => h.map(words)), ok: q.ok || '시작하기', close: '이번에는 지나가기' })) {
       let more = true; while (more) { panel(q.name || ch.title, q.quit || '그만하기'); await q.run(T); const whole = !out; out = false; T.btn(''); if (whole) { play.stamp(); play.earn(Q.gift); }
-        S.mode = 'tour'; T.goal(''); const f = felt.get(id), a = await ui.ask(`${f ? `아까는 ${f[0]}. 길이 이어지니 ${f[1]}. 몸은 그대로인데 길이 달라졌어요.` : ch.after}${whole ? ` 감귤 ${Q.gift}개도 받았어요.` : ''}`, [['on', '관광지 지도로 가기'], ['more', q.again || '한 번 더 하기']]); more = a === 'more'; q.end?.(T); clear(); if (more) S.mode = 'tour'; }
+        S.mode = 'tour'; T.goal(''); const f = felt.get(id), a = await ui.ask(`${f ? `아까는 ${f[0]}. 길이 이어지니 ${f[1]}. 몸은 그대로인데 길이 달라졌어요.` : q.after || ch.after}${whole ? ` 감귤 ${Q.gift}개도 받았어요.` : ''}`, [['on', ch.next || '관광지 지도로 가기'], ['more', q.again || '한 번 더 하기']]); more = a === 'more'; q.end?.(T); clear(); if (more) S.mode = 'tour'; }
     }
     S.mode = 'arrive'; go.done();
   }

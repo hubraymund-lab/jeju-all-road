@@ -22,7 +22,7 @@ export default {
     for (let i = 0; i < 15; i++) root.add(K.at(K.tangerineTree(1.05 + (i % 3) * 0.15), -8 - (i % 3) * 3.2, 0, 4 - i * 4.6, i));
     for (let i = 0; i < 8; i++) root.add(K.at(K.palm(7 + (i % 3)), 14.5 + (i % 2), 0, 2 - i * 11, i));
     root.add(K.silverGrass([...K.alongWall(-6.4, 6, -60, 34), ...K.alongWall(12.9, 2, -74, 30)]));
-    const waiting = [K.at(K.person({ top: 0xb6503a, hat: true, elder: true, cane: true }), -3.1, 0, -31.6, 1.4), K.at(K.person({ pack: 0x3c5a86, wear: 'shirt' }), -3.3, 0, -36, 1.6), K.at(K.person({ height: 1.22, top: 0xe0a030 }), -2.75, 0, -36.5, 1.2)], people = K.walkers([[-2.4, -4, -1], [-1.9, -52, 1], [-2.2, -20, 1, 0.8, { baby: 0xd9542f }]]);
+    const waiting = [K.at(K.person({ top: 0xb6503a, hat: true, elder: true, cane: true }), -3.1, 0, -31.6, 1.4), K.at(K.person({ pack: 0x3c5a86, wear: 'shirt' }), -3.3, 0, -36, 1.6), K.at(K.person({ height: 1.22, top: 0xe0a030 }), -2.75, 0, -36.5, 1.2)], people = K.walkers([[-3.7, -4, -1], [-1.9, -52, 1], [-2.2, -20, 1, 0.8, { baby: 0xd9542f }]]);
     // 정류장 지붕과 의자
     root.add(K.box(1.9, 0.1, 6, paint(0x2f5d6b, 0.5), -3.7, 2.7, -33), K.box(0.05, 1.9, 5.4, paint(0xa9ccd3, 0.08, { transparent: true, opacity: 0.32 }), -4.55, 1.4, -33));
     for (const z of [-30.2, -35.8]) root.add(K.cyl(0.05, 0.05, 2.7, paint(0x7f8a8d, 0.4, { metalness: 0.5 }), -4.55, 1.35, z));

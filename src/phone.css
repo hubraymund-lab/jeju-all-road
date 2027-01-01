@@ -71,6 +71,7 @@ body.phone #mini:has(ol.howto) { padding-bottom:10px; } body.phone ol.howto~.big
 
 /* 첫 화면과 전후 비교 */
 body.phone #title>div { padding:20px 20px calc(var(--low) + 10px); } body.phone #title h1 { font-size:42px; text-shadow:0 2px 14px rgba(0,0,0,.5); } body.phone #title p { font-size:16px; margin-top:10px; } body.phone #title .note { font-size:14px !important; margin-top:12px; } body.phone #title .row { margin-top:14px; gap:8px; } body.phone #title .row .primary { flex-basis:100%; min-height:54px; font-size:19px; } body.phone #title .row button:not(.primary) { flex:1; padding:6px 8px; font-size:15px; }
+body.phone:not(.land) #title .row button:not(.primary) { flex:1 1 calc(50% - 4px); min-height:46px; } body.phone.land #pickList { grid-template-columns:1fr 1fr; }
 body.phone #title { background:linear-gradient(180deg,rgba(24,32,35,0) 18%,rgba(24,32,35,.9) 58%); align-items:end; }
 body.phone #compare:not(.view) { display:none; } body.phone #compare.view { left:var(--in); right:var(--in); bottom:var(--low); transform:none; width:auto; max-width:none; gap:6px; } body.phone #compare.view .seg button { min-height:48px; font-size:17px; padding:5px 8px; } body.phone #compare.view>button { min-height:46px; flex:1; padding:5px 6px; font-size:15px; }
 

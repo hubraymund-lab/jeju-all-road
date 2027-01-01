@@ -23,6 +23,7 @@ import { createPhone } from './phone.js';
 import { createCrowd } from './crowd.js';
 import { createTour } from './tour.js';
 import { createBack } from './back.js';
+import { createPick } from './pick.js';
 
 await Promise.all([loadSurfaces(), loadPeople()]);
 const canvas = document.getElementById('stage');
@@ -232,7 +233,7 @@ function updateCamera(dt, snap) {
   camPos.lerp(look.set(hx, hy, hz), k); if (snap) camPos.set(hx, hy, hz); camera.position.copy(camPos); if (S.mode !== 'title') clearView(camera.position, dt, snap);
   if (!options.calm && moving > 0.02) { const r = S.world?.rough?.(S.z) ?? 0.25, a = c.shake * moving * (0.5 + r * 2.2) * gear.feel.ride; camera.position.y += Math.sin(S.t * 23) * a; camera.position.x += Math.sin(S.t * 17.3) * a * 0.5; }
   if (!options.calm) camera.position.y += (S.kick || 0) * c.bump * gear.feel.ride;
-  if (S.mode === 'title') look.set(S.x - 2.6, 1.25, S.z - 3.5); else look.set(S.x - Math.sin(S.camYaw) * c.lookAhead, S.y + c.lookHeight, S.z - Math.cos(S.camYaw) * c.lookAhead);
+  if (S.mode === 'title') look.set(S.x - (camera.aspect > 1.2 ? 3.9 : 2.6), 1.25, S.z - 3.5); else look.set(S.x - Math.sin(S.camYaw) * c.lookAhead, S.y + c.lookHeight, S.z - Math.cos(S.camYaw) * c.lookAhead);
   if (S.mode !== 'title') { if (wide) look.x += S.aside * 1.75; look.y -= S.aside * (wide ? 0.55 : 4.6); }
   if (S.easeLook > 0) { S.easeLook = snap ? 0 : S.easeLook - dt * 0.8; const e = Math.max(0, S.easeLook); look.lerp(heldLook, e * e * (3 - 2 * e)); } // 가까이 보던 눈길을 천천히 되돌린다
   camera.lookAt(look); if (!options.calm) camera.rotation.z += S.slope * c.tilt - (S.lean = (S.lean || 0) + ((S.side || 0) - (S.lean || 0)) * (snap ? 1 : Math.min(1, dt * 3))) * c.sway;
@@ -273,10 +274,11 @@ function draw() {
 }
 
 // 점검용 통로: tools/check.mjs가 이 함수로 자동 플레이하고 화면을 찍는다.
-const back = createBack({ S, ui, chapters, compare, sea, show, tour, enter, home });
+const back = createBack({ S, ui, chapters, compare, sea, show, tour, enter, home, pick: () => pick.open() });
+const pick = createPick({ S, chapters, back, place: (i) => { ui.drop(); fresh(); ui.hideEnding(); ui.title(false); enter(i); } });
 window.__game = { MAIN, tour, back, home, ride, show, S, options, keys, ui, renderer, scene, camera, sun, me, chapters, start, enter, step, tune, draw, compare, play, sea, gear, race, post, mirror, hold: false };
 load(0); ui.cards(S.cards);
-const first = document.getElementById('btnStart'); first.disabled = document.getElementById('btnCompareAll').disabled = document.getElementById('btnTour').disabled = false; first.textContent = '여행 시작하기';
+const first = document.getElementById('btnStart'); first.disabled = document.getElementById('btnCompareAll').disabled = document.getElementById('btnTour').disabled = document.getElementById('btnPick').disabled = false; first.textContent = '여행 시작하기';
 document.getElementById('btnTour').onclick = () => { ui.title(false); tour.open('title'); back.arm(); }; document.getElementById('btnTourEnd').onclick = () => { ui.hideEnding(); tour.open('end'); };
 let last = performance.now();
 renderer.setAnimationLoop((now) => { const ms = now - last, dt = Math.min(0.05, ms / 1000); last = now; if (window.__game.hold) return; tune(ms); if (!ui.paused) step(dt); draw(); });
